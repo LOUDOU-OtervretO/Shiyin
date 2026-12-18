@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">拾音</string>
+    <string name="download_channel_name">音频下载</string>
+    <string name="download_channel_desc">显示音频下载与转码进度</string>
+    <string name="player_title">正在播放</string>
+</resources>

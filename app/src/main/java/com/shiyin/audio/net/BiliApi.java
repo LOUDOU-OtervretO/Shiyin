@@ -1,0 +1,525 @@
+package com.shiyin.audio.net;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import com.shiyin.audio.data.AudioStream;
+import com.shiyin.audio.data.ResolvedMedia;
+import com.shiyin.audio.data.Track;
+import com.shiyin.audio.util.Formats;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import okhttp3.Cookie;
+import okhttp3.CookieJar;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/**
+ * Minimal Bilibili public web API client: video search, video detail and play URL resolution.
+ * Uses the public web endpoints with browser headers and a warm-up cookie from the homepage.
+ */
+public final class BiliApi {
+    private static final String TAG = "BiliApi";
+    public static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+    public interface Callback<T> {
+        void onSuccess(T data);
+        void onError(String message);
+    }
+
+    public static final class SearchResult {
+        public final List<Track> tracks;
+        public final boolean hasMore;
+        public final int numPages;
+
+        SearchResult(List<Track> tracks, boolean hasMore, int numPages) {
+            this.tracks = tracks;
+            this.hasMore = hasMore;
+            this.numPages = numPages;
+        }
+    }
+
+    public static final class BiliException extends Exception {
+        public BiliException(String message) {
+            super(message);
+        }
+    }
+
+    private static BiliApi instance;
+
+    private final Context app;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService io = Executors.newCachedThreadPool();
+    private final CopyOnWriteArrayList<Cookie> cookies = new CopyOnWriteArrayList<>();
+    private final OkHttpClient client;
+    private volatile boolean warmed = false;
+
+    private BiliApi(Context context) {
+        this.app = context.getApplicationContext();
+        client = new OkHttpClient.Builder()
+                .cookieJar(new CookieJar() {
+                    @Override
+                    public void saveFromResponse(HttpUrl url, List<Cookie> list) {
+                        for (Cookie c : list) {
+                            cookies.removeIf(old -> old.name().equals(c.name())
+                                    && old.domain().equals(c.domain()));
+                            cookies.add(c);
+                        }
+                    }
+
+                    @Override
+                    public List<Cookie> loadForRequest(HttpUrl url) {
+                        List<Cookie> out = new ArrayList<>();
+                        for (Cookie c : cookies) {
+                            if (c.matches(url)) out.add(c);
+                        }
+                        return out;
+                    }
+                })
+                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
+                .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .build();
+    }
+
+    public static synchronized void init(Context context) {
+        if (instance == null) instance = new BiliApi(context);
+    }
+
+    public static BiliApi get() {
+        if (instance == null) throw new IllegalStateException("BiliApi not initialized");
+        return instance;
+    }
+
+    private void ensureWarm() {
+        if (warmed) return;
+        synchronized (this) {
+            if (warmed) return;
+            try {
+                Request req = new Request.Builder()
+                        .url("https://www.bilibili.com/")
+                        .header("User-Agent", UA)
+                        .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+                        .header("Accept-Language", "zh-CN,zh;q=0.9")
+                        .build();
+                try (Response resp = client.newCall(req).execute()) {
+                    ResponseBody body = resp.body();
+                    if (body != null) body.string();
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "warm-up skipped: " + e.getMessage());
+            }
+            warmed = true;
+        }
+    }
+
+    private void resetSession() {
+        cookies.clear();
+        warmed = false;
+        ensureWarm();
+    }
+
+    public static Map<String, String> mediaHeaders(String bvid) {
+        Map<String, String> h = new HashMap<>();
+        h.put("Referer", "https://www.bilibili.com/video/" + (bvid == null ? "" : bvid));
+        h.put("Origin", "https://www.bilibili.com");
+        h.put("User-Agent", UA);
+        h.put("Accept", "*/*");
+        h.put("Accept-Language", "zh-CN,zh;q=0.9");
+        return h;
+    }
+
+    // ---------------------------------------------------------------------
+    // Search
+    // ---------------------------------------------------------------------
+
+    public void searchAsync(String keyword, int page, Callback<SearchResult> callback) {
+        io.execute(() -> {
+            try {
+                SearchResult result = search(keyword, page);
+                main.post(() -> callback.onSuccess(result));
+            } catch (Throwable e) {
+                main.post(() -> callback.onError(messageOf(e)));
+            }
+        });
+    }
+
+    public SearchResult search(String keyword, int page) throws IOException, BiliException {
+        ensureWarm();
+        HttpUrl url = HttpUrl.parse("https://api.bilibili.com/x/web-interface/search/type");
+        if (url == null) throw new BiliException("接口地址无效");
+        HttpUrl built = url.newBuilder()
+                .addQueryParameter("search_type", "video")
+                .addQueryParameter("keyword", keyword)
+                .addQueryParameter("page", String.valueOf(Math.max(1, page)))
+                .addQueryParameter("page_size", "30")
+                .build();
+
+        JSONObject root = getSearchJson(built, keyword);
+        int code = root.optInt("code", -1);
+        if (code != 0) {
+            // 412 / anti-bot is surfaced by HTTP status; -412 can also appear as a business code
+            if (code == -412) {
+                resetSession();
+                root = getSearchJson(built, keyword);
+                code = root.optInt("code", -1);
+            }
+        }
+        if (code != 0) {
+            throw new BiliException(friendlyCode(code, root.optString("message", "")));
+        }
+
+        JSONObject data = root.optJSONObject("data");
+        List<Track> tracks = new ArrayList<>();
+        if (data != null) {
+            JSONArray arr = data.optJSONArray("result");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String bvid = o.optString("bvid", "");
+                    if (bvid.isEmpty()) continue;
+                    Track t = new Track();
+                    t.bvid = bvid;
+                    t.title = Formats.cleanTitle(o.optString("title", ""));
+                    t.author = o.optString("author", "");
+                    t.cover = Formats.normalizeCover(o.optString("pic", ""));
+                    t.durationSeconds = Formats.parseDuration(o.optString("duration", "0"));
+                    t.playCount = optLong(o.opt("play"));
+                    tracks.add(t);
+                }
+            }
+        }
+        int numPages = data == null ? 1 : data.optInt("numPages", page);
+        boolean hasMore = data != null && tracks.size() > 0 && page < numPages;
+        return new SearchResult(tracks, hasMore, numPages);
+    }
+
+    private JSONObject getSearchJson(HttpUrl url, String keyword) throws IOException, BiliException {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            Request req = new Request.Builder()
+                    .url(url)
+                    .header("User-Agent", UA)
+                    .header("Referer", "https://search.bilibili.com/all?keyword=" + headerEncode(keyword))
+                    .header("Origin", "https://www.bilibili.com")
+                    .header("Accept", "application/json, text/plain, */*")
+                    .header("Accept-Language", "zh-CN,zh;q=0.9")
+                    .build();
+            try (Response resp = client.newCall(req).execute()) {
+                ResponseBody body = resp.body();
+                String text = body == null ? "" : body.string();
+                if (resp.code() == 412 || (resp.code() == 200 && text.trim().startsWith("<"))) {
+                    warmed = false;
+                    if (attempt == 0) {
+                        resetSession();
+                        continue;
+                    }
+                    throw new BiliException("B站搜索接口暂时限制了访问，请稍后再试");
+                }
+                if (!resp.isSuccessful()) {
+                    throw new BiliException("B站搜索接口请求失败（HTTP " + resp.code() + "）");
+                }
+                try {
+                    return new JSONObject(text);
+                } catch (Exception e) {
+                    throw new BiliException("B站返回了无法解析的数据，请稍后再试");
+                }
+            }
+        }
+        throw new BiliException("B站搜索接口暂时限制了访问，请稍后再试");
+    }
+
+    private long optLong(Object v) {
+        if (v == null) return 0L;
+        if (v instanceof Number) return ((Number) v).longValue();
+        try {
+            return Long.parseLong(String.valueOf(v));
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Resolve playable media
+    // ---------------------------------------------------------------------
+
+    public void resolveAsync(Track track, Callback<ResolvedMedia> callback) {
+        io.execute(() -> {
+            try {
+                ResolvedMedia media = resolve(track);
+                main.post(() -> callback.onSuccess(media));
+            } catch (Throwable e) {
+                main.post(() -> callback.onError(messageOf(e)));
+            }
+        });
+    }
+
+    public ResolvedMedia resolve(Track track) throws IOException, BiliException {
+        ensureWarm();
+        long cid = track.cid;
+        int duration = track.durationSeconds;
+
+        if (cid <= 0L) {
+            JSONObject viewRoot = getApiJson("https://api.bilibili.com/x/web-interface/view?bvid="
+                    + enc(track.bvid), "https://www.bilibili.com/video/" + track.bvid);
+            int code = viewRoot.optInt("code", -1);
+            if (code != 0) {
+                throw new BiliException(friendlyCode(code, viewRoot.optString("message", "")));
+            }
+            JSONObject data = viewRoot.optJSONObject("data");
+            if (data == null) throw new BiliException("没有找到该视频的详情");
+            cid = data.optLong("cid", 0L);
+            int dur = data.optInt("duration", 0);
+            if (dur > 0) duration = dur;
+            if (cid <= 0L) throw new BiliException("该视频没有可播放的音轨");
+            track.cid = cid;
+            if (duration > 0) track.durationSeconds = duration;
+        }
+
+        ResolvedMedia media = requestPlayUrl(track.bvid, cid, duration);
+        track.cid = cid;
+        if (media.durationSeconds > 0) track.durationSeconds = media.durationSeconds;
+        return media;
+    }
+
+    private ResolvedMedia requestPlayUrl(String bvid, long cid, int duration)
+            throws IOException, BiliException {
+        String url = "https://api.bilibili.com/x/player/playurl?bvid=" + enc(bvid)
+                + "&cid=" + cid + "&fnval=4048&fourk=1&qn=127&try_look=1";
+        JSONObject root = getApiJson(url, "https://www.bilibili.com/video/" + bvid);
+        int code = root.optInt("code", -1);
+        if (code != 0) {
+            throw new BiliException(friendlyCode(code, root.optString("message", "")));
+        }
+        JSONObject data = root.optJSONObject("data");
+        if (data == null) throw new BiliException("没有获取到可播放的音频流");
+
+        ResolvedMedia result = new ResolvedMedia();
+        result.cid = cid;
+        result.durationSeconds = duration > 0 ? duration : data.optInt("timelength", 0) / 1000;
+
+        JSONObject dash = data.optJSONObject("dash");
+        if (dash != null) {
+            AudioStream best = selectBestAudio(dash.optJSONArray("audio"));
+            if (best != null) {
+                result.audio = best;
+                result.hiRes = parseHiRes(dash.optJSONObject("flac"));
+                return result;
+            }
+        }
+
+        // No separate audio stream: download the combined video stream and extract audio via FFmpeg.
+        result.audio = requestFallbackVideo(bvid, cid);
+        return result;
+    }
+
+    /** Combined video+audio stream (fnval=1), used for playback fallback and audio extraction. */
+    public AudioStream requestFallbackVideo(String bvid, long cid) throws IOException, BiliException {
+        String url = "https://api.bilibili.com/x/player/playurl?bvid=" + enc(bvid)
+                + "&cid=" + cid + "&qn=64&fnval=1&platform=html5&high_quality=1";
+        JSONObject root = getApiJson(url, "https://www.bilibili.com/video/" + bvid);
+        int code = root.optInt("code", -1);
+        if (code != 0) {
+            throw new BiliException(friendlyCode(code, root.optString("message", "")));
+        }
+        JSONObject data = root.optJSONObject("data");
+        JSONArray durls = data == null ? null : data.optJSONArray("durl");
+        if (durls == null || durls.length() == 0) throw new BiliException("没有找到可下载的视频流");
+        JSONObject first = durls.optJSONObject(0);
+        if (first == null) throw new BiliException("没有找到可下载的视频流");
+        AudioStream s = new AudioStream();
+        s.url = Formats.normalizeUrl(first.optString("url", ""));
+        s.backupUrl = firstString(first.optJSONArray("backup_url"));
+        s.codec = "video+audio";
+        s.mimeType = "video/mp4";
+        s.qualityLabel = "视频合并流";
+        s.direct = false;
+        if (s.url.isEmpty()) throw new BiliException("没有找到可下载的视频地址");
+        return s;
+    }
+
+    private AudioStream selectBestAudio(JSONArray audios) {
+        if (audios == null) return null;
+        AudioStream best = null;
+        double bestScore = -1;
+        for (int i = 0; i < audios.length(); i++) {
+            JSONObject o = audios.optJSONObject(i);
+            if (o == null) continue;
+            AudioStream s = parseAudioStream(o, null);
+            if (s == null || s.url.isEmpty()) continue;
+            String c = s.codec == null ? "" : s.codec.toLowerCase(Locale.ROOT);
+            double score = s.bandwidth;
+            if (c.contains("mp4a")) score += 1.0e12;
+            else if (c.contains("opus")) score += 2.0e11;
+            else if (c.contains("flac")) score += 8.0e11;
+            else if (c.contains("ec-3") || c.contains("ac-3")) score += 1.0e10;
+            if (score > bestScore) {
+                bestScore = score;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    private AudioStream parseHiRes(JSONObject flac) {
+        if (flac == null) return null;
+        JSONObject audio = flac.optJSONObject("audio");
+        if (audio == null) return null;
+        AudioStream s = parseAudioStream(audio, "Hi-Res 无损");
+        if (s == null || s.url.isEmpty()) return null;
+        if (s.codec == null || s.codec.isEmpty()) s.codec = "fLaC";
+        s.mimeType = "audio/flac";
+        return s;
+    }
+
+    private AudioStream parseAudioStream(JSONObject o, String labelOverride) {
+        String base = o.optString("baseUrl", "");
+        if (base.isEmpty()) base = o.optString("base_url", "");
+        base = Formats.normalizeUrl(base);
+        if (base.isEmpty()) return null;
+        AudioStream s = new AudioStream();
+        s.url = base;
+        s.backupUrl = firstString(o.optJSONArray("backupUrl"));
+        if (s.backupUrl.isEmpty()) s.backupUrl = firstString(o.optJSONArray("backup_url"));
+        s.codec = o.optString("codecs", "");
+        s.mimeType = o.optString("mimeType", "audio/mp4");
+        s.bandwidth = o.optLong("bandwidth", 0L);
+        s.qualityId = o.optInt("id", 0);
+        s.qualityLabel = labelOverride != null ? labelOverride : labelForQuality(s.qualityId, s.bandwidth, s.codec);
+        s.direct = true;
+        return s;
+    }
+
+    private String labelForQuality(int id, long bandwidth, String codec) {
+        switch (id) {
+            case 30216:
+                return "64K 标准";
+            case 30232:
+                return "132K 较高";
+            case 30280:
+                return "192K 高品质";
+            case 30250:
+                return "杜比全景声";
+            case 30251:
+            case 30252:
+                return "Hi-Res 无损";
+            default:
+                String c = codec == null ? "" : codec.toLowerCase(Locale.ROOT);
+                if (c.contains("flac")) return "FLAC 无损";
+                if (bandwidth > 0) return Math.round(bandwidth / 1000d) + "K 音频";
+                return "B站音源";
+        }
+    }
+
+    private String firstString(JSONArray arr) {
+        if (arr == null) return "";
+        for (int i = 0; i < arr.length(); i++) {
+            String v = arr.optString(i, "");
+            if (v != null && !v.isEmpty()) return Formats.normalizeUrl(v);
+        }
+        return "";
+    }
+
+    private JSONObject getApiJson(String url, String referer) throws IOException, BiliException {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            Request req = new Request.Builder()
+                    .url(url)
+                    .header("User-Agent", UA)
+                    .header("Referer", referer)
+                    .header("Origin", "https://www.bilibili.com")
+                    .header("Accept", "application/json, text/plain, */*")
+                    .header("Accept-Language", "zh-CN,zh;q=0.9")
+                    .build();
+            try (Response resp = client.newCall(req).execute()) {
+                ResponseBody body = resp.body();
+                String text = body == null ? "" : body.string();
+                if (resp.code() == 412) {
+                    if (attempt == 0) {
+                        resetSession();
+                        continue;
+                    }
+                    throw new BiliException("B站接口暂时限制了访问，请稍后再试");
+                }
+                if (!resp.isSuccessful()) {
+                    throw new BiliException("B站接口请求失败（HTTP " + resp.code() + "）");
+                }
+                try {
+                    return new JSONObject(text);
+                } catch (Exception e) {
+                    throw new BiliException("B站返回了无法解析的数据，请稍后再试");
+                }
+            }
+        }
+        throw new BiliException("B站接口暂时限制了访问，请稍后再试");
+    }
+
+    private static String enc(String s) {
+        return s == null ? "" : s;
+    }
+
+    /** HTTP header values must be ASCII; non-ASCII keywords (e.g. Chinese) are percent-encoded. */
+    private static String headerEncode(String s) {
+        if (s == null) return "";
+        try {
+            return URLEncoder.encode(s, StandardCharsets.UTF_8.name()).replace("+", "%20");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String friendlyCode(int code, String msg) {
+        switch (code) {
+            case -404:
+            case -400:
+            case 62002:
+            case 62004:
+                return "视频不存在、已失效或暂不可见";
+            case -403:
+            case 62012:
+                return "该视频暂时无法访问（可能为充电专属或地区限制）";
+            case -10403:
+                return "该音源需要登录或大会员权限，暂时无法获取";
+            case 87007:
+            case 87008:
+                return "该视频为充电专属或付费内容，无法获取音频";
+            default:
+                String m = msg == null ? "" : msg.trim();
+                if (!m.isEmpty()) return "B站接口提示：" + m;
+                return "B站接口返回错误（" + code + "）";
+        }
+    }
+
+    public static String messageOf(Throwable e) {
+        if (e instanceof BiliException) {
+            String m = e.getMessage();
+            return m == null || m.isEmpty() ? "操作失败，请稍后重试" : m;
+        }
+        if (e instanceof UnknownHostException) return "网络不可用，请检查网络连接";
+        if (e instanceof SocketTimeoutException) return "请求超时，请检查网络后重试";
+        if (e instanceof IOException) return "网络请求失败，请检查网络后重试";
+        String m = e.getMessage();
+        return m == null || m.isEmpty() ? "操作失败，请稍后重试" : m;
+    }
+}

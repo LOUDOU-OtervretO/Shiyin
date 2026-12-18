@@ -1,0 +1,86 @@
+# 拾音 · BiliAudio
+
+> 从 B 站视频里，把声音留下来。
+
+一个不跳转任何外部 App 的 Android 音频工具：在应用内搜索 B 站视频 → 像音乐软件一样逐行展示封面与标题 → 点开即听 → 需要时把音频存成 **M4A / MP3 320K / FLAC**。
+
+- 语言：Java + Android Views（不依赖 Kotlin / Compose）
+- 播放器：AndroidX Media3 ExoPlayer
+- 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC 编码器），全程在 App 内完成
+- 版本：1.0.1（versionCode 2），minSdk 26 / targetSdk 35
+- 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
+
+---
+
+## 功能
+
+| 模块 | 说明 |
+| --- | --- |
+| 搜索 | 调用 B 站公开 Web 搜索接口，翻页加载，最多 30 条 / 页 |
+| 列表 | 封面 + 标题 + 作者 + 时长 + 播放量，正在播放的曲目高亮并显示均衡器动效 |
+| 播放 | 直接取 DASH 音频流（AAC / FLAC），192K / 132K / 64K 自适应最高可用 |
+| 下载 | ① M4A 直取（无损重封装，带标准时长与标签）② MP3 320K ③ FLAC（FFmpeg 转码） |
+| 本地库 | 下载完成的曲目可离线播放、分享、删除；文件同步到系统音乐库 |
+| 设置 | 主题（跟随系统 / 浅色 / 深色）、文件保存位置（默认 `Music/Shiyin`，可改任意文件夹）、更新日志、检测更新 |
+| 更新 | 通过 GitHub Releases 检查新版本，一键跳到下载页 |
+
+**音源策略**：优先直接提取 B 站独立音频流；若该视频没有独立音轨，才回退为下载视频流并用内置 FFmpeg 提取音频——不会跳转格式工厂之类的外部转换工具。
+
+## 界面
+
+1.0.1 起整套界面改为参考 iOS 设计语言的**液态玻璃（Liquid Glass）**：半透明磨砂面板、1dp 高光描边、顶部反光渐变，底层是随主题变化的三色极光背景。浅色 / 深色两套配色由 `values/` 与 `values-night/` 提供，运行时可切换。
+
+## 构建
+
+```bash
+# 需要 JDK 17、Android SDK（platform 35 / build-tools 35.0.0）
+# 工程路径包含中文时，gradle.properties 里的 android.overridePathCheck=true 必须保留
+./gradlew :app:assembleDebug
+```
+
+首次克隆后：
+
+1. 复制 `local.properties.example` 为 `local.properties`，把 `sdk.dir` 指向本机 SDK；
+2. 想打正式包，再把签名信息填进同一个文件（见下），否则 `assembleRelease` 产出的是未签名包；
+3. 用 Android Studio 打开工程，或命令行执行上面的 Gradle 命令。
+
+### 签名（不要提交到仓库）
+
+`app/build.gradle` 只从 `local.properties` 读取签名信息：
+
+```properties
+sdk.dir=/path/to/Android/Sdk
+shiyin.storeFile=keystore/shiyin-release.jks
+shiyin.storePassword=******
+shiyin.keyAlias=shiyin
+shiyin.keyPassword=******
+```
+
+`keystore/`、`local.properties`、`*.jks` 都在 `.gitignore` 里。缺任意一项时，release 构建会自动跳过签名而不是报错，方便别人 clone 后直接编译。
+
+## 目录结构
+
+```
+app/src/main/java/com/shiyin/audio/
+├── MainActivity.java          搜索 / 下载 / 设置三个页面的宿主
+├── PlayerActivity.java        播放页（封面虚化背景 + 液态玻璃控件）
+├── net/BiliApi.java           B 站公开接口封装（搜索 / 详情 / playurl）
+├── net/UpdateChecker.java     GitHub Releases 更新检查
+├── player/PlaybackController  ExoPlayer 播放队列与状态
+├── download/DownloadService   前台服务：拉流、转码、写入媒体库
+├── data/                      Track / DownloadItem / DownloadStore / Changelog
+├── ui/                        Adapter、自定义 View、弹窗
+└── util/                      Formats / Settings / ShareUtils
+```
+
+## 免责声明
+
+- 本项目**与哔哩哔哩（bilibili）官方无任何关联**，未获得其授权或背书。
+- 只解析 B 站**公开接口**返回的播放地址，不登录、不破解、不绕过任何付费或加密机制；不内置任何会员内容。
+- 请**仅用于个人学习与有权保存的内容备份**：自己上传的作品、CC / 可转载授权的内容、已获授权的内容、公共领域内容。
+- 请勿将下载内容二次上传、分发、售卖或用于任何商业用途。因使用不当产生的版权纠纷由使用者自行承担。
+- 本项目不提供、也不承诺任何“无损下载会员歌曲”“批量扒全站”之类的能力。
+
+## 许可
+
+代码以 [MIT](LICENSE) 协议开源。第三方组件许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

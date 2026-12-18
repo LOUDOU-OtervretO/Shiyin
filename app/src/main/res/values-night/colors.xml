@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ===== base surfaces ===== -->
+    <color name="bg">#080A12</color>
+    <color name="bg_elevated">#10131F</color>
+    <color name="surface">#151927</color>
+    <color name="surface_2">#1D2235</color>
+    <color name="surface_3">#272D43</color>
+
+    <!-- ===== text ===== -->
+    <color name="text_primary">#F7F8FC</color>
+    <color name="text_secondary">#AAB1C5</color>
+    <color name="text_tertiary">#727B94</color>
+
+    <!-- ===== brand ===== -->
+    <color name="accent">#FF5E8A</color>
+    <color name="accent_text">#FF7FA4</color>
+    <color name="accent_soft">#33FF5E8A</color>
+    <color name="accent_violet">#8B5CFF</color>
+    <color name="accent_blue">#4CC9F0</color>
+    <color name="accent_mint">#2DD4BF</color>
+    <color name="success">#34D399</color>
+    <color name="danger">#FF6B6B</color>
+    <color name="warning">#FBBF24</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="ic_launcher_bg">#0D1022</color>
+
+    <!-- ===== liquid glass ===== -->
+    <color name="glass_fill">#14FFFFFF</color>
+    <color name="glass_fill_soft">#0FFFFFFF</color>
+    <color name="glass_fill_strong">#F21A1E2F</color>
+    <color name="glass_stroke">#33FFFFFF</color>
+    <color name="glass_stroke_soft">#1FFFFFFF</color>
+    <color name="glass_highlight">#14FFFFFF</color>
+    <color name="glass_hairline">#1FFFFFFF</color>
+    <color name="nav_fill">#E6141828</color>
+    <color name="pill_fill">#E61A1F30</color>
+    <color name="track_fill">#0DFFFFFF</color>
+    <color name="sheet_fill">#FF171B2B</color>
+    <color name="sheet_drag">#3DFFFFFF</color>
+    <color name="badge_dim_fill">#12FFFFFF</color>
+    <color name="badge_dim_stroke">#20FFFFFF</color>
+    <color name="ripple">#24FFFFFF</color>
+    <color name="progress_track">#24FFFFFF</color>
+    <color name="chip_text">#E4E8F5</color>
+    <color name="chip_pressed">#2EFF5E8A</color>
+    <color name="scrim_start">#C4080A12</color>
+    <color name="scrim_mid">#D9080A12</color>
+    <color name="scrim_end">#FA080A12</color>
+    <color name="cover_placeholder_start">#3D4A3466</color>
+    <color name="cover_placeholder_end">#2A18233A</color>
+    <color name="aurora_pink">#FF4F86</color>
+    <color name="aurora_violet">#8B5CFF</color>
+    <color name="aurora_blue">#4CC9F0</color>
+    <color name="notification_icon">#FF5E8A</color>
+</resources>
+
+
