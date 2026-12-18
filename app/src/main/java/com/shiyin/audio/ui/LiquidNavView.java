@@ -1,0 +1,427 @@
+package com.shiyin.audio.ui;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.util.AttributeSet;
+import android.view.Choreographer;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewConfiguration;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
+
+import com.shiyin.audio.R;
+
+/**
+ * iOS-style liquid glass bottom navigation.
+ *
+ * Idle: the slider is just a hairline outline; the glass body stays clear with no glow.
+ * Press: the slider "forms" - a soft light field fades in and the rim gets stronger.
+ * Drag: the slider follows the finger with damped elastic overshoot and stretches slightly
+ * along the motion; the light field pools under the finger.
+ * Release: a damped spring with a touch of rebound snaps the slider onto the target tab,
+ * then the light field fades back to the idle outline.
+ */
+public class LiquidNavView extends ViewGroup {
+    public interface OnTabSelectedListener {
+        void onTabSelected(int index);
+    }
+
+    private static final float SPRING_STIFFNESS = 520f;
+    private static final float SPRING_DAMPING = 30f;
+    private static final float OVERSHOOT_DAMPING = 0.32f;
+
+    private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderIdleStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF bodyRect = new RectF();
+    private final RectF sliderRect = new RectF();
+    private final RectF innerRect = new RectF();
+
+    private OnTabSelectedListener listener;
+    private int selected = 0;
+    private int hovered = 0;
+
+    private float cellWidth = 1f;
+    private float sliderLeft = 0f;
+    private float targetLeft = 0f;
+    private float springVelocity = 0f;
+    private float pressAlpha = 0f;
+    private float stretch = 0f;
+    private float lightX = 0f;
+
+    private boolean dragging = false;
+    private boolean moved = false;
+    private boolean frameRunning = false;
+    private float downX = 0f;
+    private float grabOffset = 0f;
+    private float lastFrameNanos = 0f;
+    private final float touchSlop;
+
+    private final Choreographer choreographer = Choreographer.getInstance();
+    private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
+        @Override
+        public void doFrame(long nanos) {
+            step(nanos);
+        }
+    };
+
+    public LiquidNavView(Context context) {
+        this(context, null);
+    }
+
+    public LiquidNavView(Context context, @Nullable AttributeSet attrs) {
+        super(context, attrs);
+        setWillNotDraw(false);
+        setClipChildren(false);
+        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        float d = getResources().getDisplayMetrics().density;
+
+        bodyPaint.setStyle(Paint.Style.FILL);
+        // Soft drop shadow drawn by the view itself (API 28+). Elevation shadows render as
+        // hard rectangles on some GPUs, so the nav never relies on android:elevation.
+        bodyPaint.setShadowLayer(9f * d, 0f, 3f * d, 0x2E000000);
+
+        rimPaint.setStyle(Paint.Style.STROKE);
+        rimPaint.setStrokeWidth(1f * d);
+
+        sliderIdleStroke.setStyle(Paint.Style.STROKE);
+        sliderIdleStroke.setStrokeWidth(1f * d);
+        sliderIdleStroke.setColor(ContextCompat.getColor(context, R.color.nav_slider_idle));
+
+        sliderFill.setStyle(Paint.Style.FILL);
+        sliderStroke.setStyle(Paint.Style.STROKE);
+        sliderStroke.setStrokeWidth(1f * d);
+        glossPaint.setStyle(Paint.Style.STROKE);
+        glossPaint.setStrokeWidth(1f * d);
+    }
+
+    public void setOnTabSelectedListener(OnTabSelectedListener l) {
+        listener = l;
+    }
+
+    public void setSelectedTab(int index, boolean animate) {
+        int n = getChildCount();
+        if (n == 0) return;
+        selected = Math.max(0, Math.min(index, n - 1));
+        hovered = selected;
+        targetLeft = getPaddingLeft() + selected * cellWidth();
+        if (!animate) {
+            sliderLeft = targetLeft;
+            springVelocity = 0f;
+        }
+        invalidate();
+        startFrame();
+    }
+
+    public int getSelectedTab() {
+        return selected;
+    }
+
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        int width = MeasureSpec.getSize(widthMeasureSpec);
+        int height = MeasureSpec.getSize(heightMeasureSpec);
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
+            height = Math.round(64f * getResources().getDisplayMetrics().density);
+        }
+        int n = getChildCount();
+        float cell = n == 0 ? width : Math.max(1f, (width - getPaddingLeft() - getPaddingRight()) / (float) n);
+        int cellPx = Math.round(cell);
+        int childHeight = Math.max(1, height - getPaddingTop() - getPaddingBottom());
+        for (int i = 0; i < n; i++) {
+            View child = getChildAt(i);
+            if (child.getVisibility() == GONE) continue;
+            // Children are declared with layout_width="0dp" (weighted in the old LinearLayout),
+            // so measure each one explicitly at the cell width.
+            child.measure(MeasureSpec.makeMeasureSpec(cellPx, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
+        }
+        setMeasuredDimension(width, height);
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        int n = getChildCount();
+        int top = getPaddingTop();
+        int bottom = b - t - getPaddingBottom();
+        int left = getPaddingLeft();
+        int cellPx = Math.round(cellWidth());
+        for (int i = 0; i < n; i++) {
+            View child = getChildAt(i);
+            if (child.getVisibility() == GONE) continue;
+            child.layout(left, top, left + cellPx, bottom);
+            left += cellPx;
+        }
+    }
+
+    private float cellWidth() {
+        int n = getChildCount();
+        if (n == 0) return 1f;
+        return Math.max(1f, (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) n);
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        cellWidth = cellWidth();
+        targetLeft = getPaddingLeft() + selected * cellWidth;
+        sliderLeft = targetLeft;
+    }
+
+    // ---------------------------------------------------------------------
+    // Touch
+    // ---------------------------------------------------------------------
+
+    @Override
+    public boolean onInterceptTouchEvent(MotionEvent ev) {
+        return true;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                if (!isEnabled()) return false;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                dragging = true;
+                moved = false;
+                downX = event.getX();
+                float center = sliderLeft + cellWidth / 2f;
+                // Grab the slider where the finger touched it; if the finger lands outside
+                // the current slider, center the slider on the finger once it moves.
+                grabOffset = Math.abs(downX - center) <= cellWidth / 2f ? downX - center : 0f;
+                lightX = downX;
+                hovered = selected;
+                startFrame();
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (!dragging) return false;
+                float x = event.getX();
+                lightX = Math.max(getPaddingLeft(), Math.min(getWidth() - getPaddingRight(), x));
+                if (!moved && Math.abs(x - downX) > touchSlop) moved = true;
+                if (moved) {
+                    float rawCenter = x - grabOffset;
+                    float minCenter = getPaddingLeft() + cellWidth / 2f;
+                    float maxCenter = getWidth() - getPaddingRight() - cellWidth / 2f;
+                    float nextCenter = rawCenter;
+                    if (nextCenter < minCenter) nextCenter = minCenter - (minCenter - nextCenter) * OVERSHOOT_DAMPING;
+                    if (nextCenter > maxCenter) nextCenter = maxCenter + (nextCenter - maxCenter) * OVERSHOOT_DAMPING;
+                    float prevCenter = sliderLeft + cellWidth / 2f;
+                    springVelocity = (nextCenter - prevCenter) * 18f;
+                    sliderLeft = nextCenter - cellWidth / 2f;
+                    stretch = Math.min(0.14f, Math.abs(x - downX) / (getWidth() * 7f));
+                    int idx = indexForCenter(rawCenter);
+                    if (idx != hovered) {
+                        hovered = idx;
+                        selectTab(idx);
+                    }
+                }
+                invalidate();
+                return true;
+            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_CANCEL:
+                if (!dragging) return false;
+                dragging = false;
+                int released;
+                if (event.getActionMasked() != MotionEvent.ACTION_UP) {
+                    released = selected;
+                } else if (!moved) {
+                    // Quick tap: the slider has not moved yet, so pick the tab under the finger.
+                    released = indexForCenter(event.getX());
+                } else {
+                    released = indexForCenter(sliderLeft + cellWidth / 2f);
+                }
+                hovered = released;
+                selectTab(released);
+                targetLeft = getPaddingLeft() + released * cellWidth;
+                springVelocity = Math.max(-6000f, Math.min(6000f, springVelocity));
+                startFrame();
+                return true;
+            default:
+                return super.onTouchEvent(event);
+        }
+    }
+
+    private int indexForCenter(float center) {
+        int n = getChildCount();
+        if (n == 0) return 0;
+        int idx = Math.round((center - getPaddingLeft() - cellWidth / 2f) / cellWidth);
+        return Math.max(0, Math.min(n - 1, idx));
+    }
+
+    private void selectTab(int index) {
+        if (index == selected) return;
+        selected = index;
+        if (listener != null) listener.onTabSelected(index);
+    }
+
+    // ---------------------------------------------------------------------
+    // Frame loop: damped spring + light field fade
+    // ---------------------------------------------------------------------
+
+    private void startFrame() {
+        if (frameRunning) return;
+        frameRunning = true;
+        lastFrameNanos = 0L;
+        choreographer.postFrameCallback(frameCallback);
+    }
+
+    private void step(long nanos) {
+        frameRunning = false;
+        float dt = lastFrameNanos == 0L ? 1f / 60f : (nanos - lastFrameNanos) / 1_000_000_000f;
+        lastFrameNanos = nanos;
+        dt = Math.max(1f / 240f, Math.min(0.032f, dt));
+
+        boolean springActive = false;
+        if (!dragging) {
+            float displacement = sliderLeft - targetLeft;
+            if (Math.abs(displacement) > 0.4f || Math.abs(springVelocity) > 8f) {
+                float accel = -SPRING_STIFFNESS * displacement - SPRING_DAMPING * springVelocity;
+                springVelocity += accel * dt;
+                sliderLeft += springVelocity * dt;
+                springActive = true;
+            } else {
+                sliderLeft = targetLeft;
+                springVelocity = 0f;
+            }
+            stretch += (0f - stretch) * Math.min(1f, dt * 10f);
+        }
+
+        boolean settled = !dragging && !springActive;
+        float alphaTarget = (dragging || !settled) ? 1f : 0f;
+        float rate = alphaTarget > pressAlpha ? 12f : 3.2f; // form quickly, fade slowly
+        pressAlpha += (alphaTarget - pressAlpha) * Math.min(1f, dt * rate);
+        if (Math.abs(pressAlpha - alphaTarget) < 0.004f) pressAlpha = alphaTarget;
+
+        invalidate();
+        if (springActive || dragging || pressAlpha != alphaTarget) startFrame();
+    }
+
+    // ---------------------------------------------------------------------
+    // Drawing
+    // ---------------------------------------------------------------------
+
+    private static int withAlpha(int color, float factor) {
+        return ColorUtils.setAlphaComponent(color, Math.max(0, Math.min(255, Math.round(Color.alpha(color) * factor))));
+    }
+
+    private boolean isNight() {
+        return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        float d = getResources().getDisplayMetrics().density;
+        float radius = 28f * d;
+        bodyRect.set(0f, 0f, getWidth(), getHeight());
+
+        // Glass body: translucent plate with its own soft shadow.
+        bodyPaint.setColor(ContextCompat.getColor(getContext(), R.color.nav_fill));
+        canvas.drawRoundRect(bodyRect, radius, radius, bodyPaint);
+
+        // Rim: hairline that brightens along the top-left, barely-there violet at the far edge.
+        rimPaint.setShader(new LinearGradient(0f, 0f, getWidth(), getHeight(),
+                new int[]{
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_highlight), 1.0f),
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_stroke), 0.6f),
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.accent_violet), 0.28f)
+                },
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, rimPaint);
+        rimPaint.setShader(null);
+
+        // Top gloss across the upper half of the plate.
+        glossPaint.setShader(new LinearGradient(0f, 0f, 0f, getHeight(),
+                new int[]{
+                        withAlpha(Color.WHITE, isNight() ? 0.06f : 0.45f),
+                        withAlpha(Color.WHITE, 0f)
+                }, new float[]{0f, 0.6f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, glossPaint);
+        glossPaint.setShader(null);
+
+        drawSlider(canvas, d);
+    }
+
+    private void drawSlider(Canvas canvas, float d) {
+        float inset = 3f * d;
+        float w = cellWidth * (1f + stretch * 2f);
+        float h = getHeight() - inset * 2f - stretch * 8f * d;
+        float cy = getHeight() / 2f;
+        float left = sliderLeft + (cellWidth - w) / 2f + inset * 0.5f;
+        float right = sliderLeft + (cellWidth + w) / 2f - inset * 0.5f;
+        sliderRect.set(left, cy - h / 2f, right, cy + h / 2f);
+        float radius = h / 2f;
+
+        // Idle hairline: always present, softens as the slider forms.
+        int idleAlpha = Math.round(255f * (1f - pressAlpha * 0.8f));
+        if (idleAlpha > 0) {
+            sliderIdleStroke.setAlpha(idleAlpha);
+            canvas.drawRoundRect(sliderRect, radius, radius, sliderIdleStroke);
+            sliderIdleStroke.setAlpha(255);
+        }
+
+        if (pressAlpha <= 0.01f) return;
+        float p = pressAlpha;
+        int accent = ContextCompat.getColor(getContext(), R.color.accent);
+        int violet = ContextCompat.getColor(getContext(), R.color.accent_violet);
+
+        // Light field pooled under the finger, fading toward the slider edges.
+        float lx = Math.max(sliderRect.left, Math.min(sliderRect.right, lightX));
+        float lightRadius = Math.max(w * 0.8f, h * 1.3f);
+        sliderFill.setShader(new RadialGradient(lx, cy, lightRadius,
+                new int[]{
+                        withAlpha(accent, 0.34f * p),
+                        withAlpha(violet, 0.18f * p),
+                        withAlpha(violet, 0f)
+                }, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(sliderRect, radius, radius, sliderFill);
+        sliderFill.setShader(null);
+
+        // Rim: stronger refraction while pressed, tinted pink -> white -> violet.
+        sliderStroke.setShader(new LinearGradient(sliderRect.left, sliderRect.top,
+                sliderRect.right, sliderRect.bottom,
+                new int[]{
+                        withAlpha(accent, 0.7f * p),
+                        withAlpha(Color.WHITE, 0.45f * p),
+                        withAlpha(violet, 0.7f * p)
+                }, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(sliderRect, radius, radius, sliderStroke);
+        sliderStroke.setShader(null);
+
+        // Inner top highlight so the formed slider reads as a glass lens.
+        innerRect.set(sliderRect.left + d, sliderRect.top + d, sliderRect.right - d, sliderRect.bottom - d);
+        glossPaint.setShader(new LinearGradient(0f, sliderRect.top, 0f, sliderRect.top + h * 0.6f,
+                new int[]{
+                        withAlpha(Color.WHITE, 0.36f * p),
+                        withAlpha(Color.WHITE, 0f)
+                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(innerRect, Math.max(1f, radius - d), Math.max(1f, radius - d), glossPaint);
+        glossPaint.setShader(null);
+    }
+
+    /** Styles one tab (icon + label) for the active/inactive state. */
+    public static void styleTab(ViewGroup tab, ImageView icon, TextView text, boolean active) {
+        int color = ContextCompat.getColor(tab.getContext(), active ? R.color.accent : R.color.text_secondary);
+        text.setTextColor(color);
+        icon.setImageTintList(ColorStateList.valueOf(color));
+    }
+}

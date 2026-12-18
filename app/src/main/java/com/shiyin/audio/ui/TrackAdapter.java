@@ -51,10 +51,10 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         notifyDataSetChanged();
     }
 
-    public void setPlayback(String bvid, boolean isPlaying) {
-        String newBvid = bvid == null ? "" : bvid;
-        if (Objects.equals(playingBvid, newBvid) && playing == isPlaying) return;
-        playingBvid = newBvid;
+    public void setPlayback(String playingKey, boolean isPlaying) {
+        String newKey = playingKey == null ? "" : playingKey;
+        if (Objects.equals(playingBvid, newKey) && playing == isPlaying) return;
+        playingBvid = newKey;
         playing = isPlaying;
         if (!items.isEmpty()) notifyItemRangeChanged(0, items.size());
     }
@@ -108,7 +108,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (position < 0 || position >= items.size()) return;
         Track track = items.get(position);
         TrackHolder h = (TrackHolder) holder;
-        boolean active = !playingBvid.isEmpty() && playingBvid.equals(track.bvid);
+        boolean active = !playingBvid.isEmpty() && playingBvid.equals(track.cacheKey());
 
         h.index.setText(String.format(Locale.CHINA, "%02d", position + 1));
         h.index.setTextColor(h.itemView.getContext().getColor(active ? R.color.accent_text : R.color.text_tertiary));
@@ -120,6 +120,10 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             h.tag.setText(playing ? "播放中" : "已暂停");
             h.tag.setBackgroundResource(R.drawable.bg_badge);
             h.tag.setTextColor(h.itemView.getContext().getColor(R.color.accent_text));
+        } else if (track.isMultiPart()) {
+            h.tag.setText(track.partBadge());
+            h.tag.setBackgroundResource(R.drawable.bg_badge_dim);
+            h.tag.setTextColor(h.itemView.getContext().getColor(R.color.text_secondary));
         } else {
             h.tag.setText("B站");
             h.tag.setBackgroundResource(R.drawable.bg_badge_dim);

@@ -34,7 +34,7 @@
     <color name="glass_stroke_soft">#1FFFFFFF</color>
     <color name="glass_highlight">#14FFFFFF</color>
     <color name="glass_hairline">#1FFFFFFF</color>
-    <color name="nav_fill">#E6141828</color>
+    <color name="nav_fill">#F2141828</color>
     <color name="pill_fill">#E61A1F30</color>
     <color name="track_fill">#0DFFFFFF</color>
     <color name="sheet_fill">#FF171B2B</color>
@@ -54,6 +54,17 @@
     <color name="aurora_violet">#8B5CFF</color>
     <color name="aurora_blue">#4CC9F0</color>
     <color name="notification_icon">#FF5E8A</color>
+    <!-- 1.0.2: idle slider outline of the liquid bottom nav -->
+    <color name="nav_slider_idle">#73FFFFFF</color>
+    <!-- 1.0.2: audio format badges in the download sheet -->
+    <color name="fmt_m4a">#4CC9F0</color>
+    <color name="fmt_m4a_bg">#262E8FB8</color>
+    <color name="fmt_mp3">#FF8FB2</color>
+    <color name="fmt_mp3_bg">#33FF5E8A</color>
+    <color name="fmt_flac">#B9A6FF</color>
+    <color name="fmt_flac_bg">#338B5CFF</color>
+    <color name="fmt_wav">#A5B4FC</color>
+    <color name="fmt_wav_bg">#337C8CF8</color>
 </resources>
 
 

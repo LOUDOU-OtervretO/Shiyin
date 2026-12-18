@@ -21,6 +21,14 @@ public final class Changelog {
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     static {
+        ENTRIES.add(new Entry("1.0.2", "2026-12-18", new String[]{
+                "新增：首页不再默认搜索某位歌手，改为展示本地搜索历史（最多 20 条，长按单条可删除，可一键清空）",
+                "新增：底部导航改为液态玻璃滑块，待机仅保留纤细边框，按住时光场成形、拖动带阻尼回弹、松手吸附后光场缓慢退场",
+                "新增：更多导出格式 —— WAV (PCM 16bit 无损波形)",
+                "新增：多P视频与合集自动续播，播放当前页后会把同视频其余分页 / 同合集其余分集加入播放队列，列表显示 P2/5 之类的分页标记",
+                "修复：圆形与圆角按钮底部的方形白光溢出，全部改为按钮自身绘制的柔光，去掉 elevation 阴影",
+                "修复：特长视频与合集加载慢、播放中断的问题，可见列表预取详情、起播缓冲下调、提前解析下一首"
+        }));
         ENTRIES.add(new Entry("1.0.1", "2026-12-18", new String[]{
                 "新增：液态玻璃（Liquid Glass）视觉，卡片、搜索栏、底部导航与播放页全部重做，带高光描边与磨砂层次",
                 "新增：设置页（底部导航第三项），含主题颜色、文件保存位置、更新日志、检测更新",
@@ -38,6 +46,17 @@ public final class Changelog {
     }
 
     private Changelog() {
+    }
+
+    /** One-line summary of the newest entry, shown next to "更新日志" in settings. */
+    public static String latestSummary() {
+        if (ENTRIES.isEmpty()) return "";
+        Entry e = ENTRIES.get(0);
+        String first = e.items.length > 0 ? e.items[0] : "";
+        if (first.startsWith("新增：")) first = first.substring(3);
+        int cut = first.indexOf('，');
+        if (cut > 0) first = first.substring(0, cut);
+        return e.version + " " + first;
     }
 
     public static String render() {

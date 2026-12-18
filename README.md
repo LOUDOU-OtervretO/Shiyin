@@ -2,12 +2,12 @@
 
 > 从 B 站视频里，把声音留下来。
 
-一个不跳转任何外部 App 的 Android 音频工具：在应用内搜索 B 站视频 → 像音乐软件一样逐行展示封面与标题 → 点开即听 → 需要时把音频存成 **M4A / MP3 320K / FLAC**。
+一个不跳转任何外部 App 的 Android 音频工具：在应用内搜索 B 站视频 → 像音乐软件一样逐行展示封面与标题 → 点开即听 → 需要时把音频存成 **M4A / MP3 320K / FLAC / WAV**。
 
 - 语言：Java + Android Views（不依赖 Kotlin / Compose）
 - 播放器：AndroidX Media3 ExoPlayer
-- 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC 编码器），全程在 App 内完成
-- 版本：1.0.1（versionCode 2），minSdk 26 / targetSdk 35
+- 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC / PCM 编码器），全程在 App 内完成
+- 版本：1.0.2（versionCode 3），minSdk 26 / targetSdk 35
 - 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
 ---
@@ -19,7 +19,7 @@
 | 搜索 | 调用 B 站公开 Web 搜索接口，翻页加载，最多 30 条 / 页 |
 | 列表 | 封面 + 标题 + 作者 + 时长 + 播放量，正在播放的曲目高亮并显示均衡器动效 |
 | 播放 | 直接取 DASH 音频流（AAC / FLAC），192K / 132K / 64K 自适应最高可用 |
-| 下载 | ① M4A 直取（无损重封装，带标准时长与标签）② MP3 320K ③ FLAC（FFmpeg 转码） |
+| 下载 | ① M4A 直取（无损重封装，带标准时长与标签）② MP3 320K ③ FLAC ④ WAV (PCM 16bit)（后三者由 FFmpeg 转码） |
 | 本地库 | 下载完成的曲目可离线播放、分享、删除；文件同步到系统音乐库 |
 | 设置 | 主题（跟随系统 / 浅色 / 深色）、文件保存位置（默认 `Music/Shiyin`，可改任意文件夹）、更新日志、检测更新 |
 | 更新 | 通过 GitHub Releases 检查新版本，一键跳到下载页 |

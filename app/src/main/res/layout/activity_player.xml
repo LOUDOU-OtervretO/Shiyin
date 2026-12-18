@@ -104,7 +104,6 @@
                     android:layout_gravity="center"
                     android:background="@drawable/bg_cover_placeholder"
                     android:contentDescription="@null"
-                    android:elevation="16dp"
                     android:scaleType="centerCrop"
                     app:shapeAppearanceOverlay="@style/CoverShapeLarge"
                     app:srcCompat="@drawable/bg_cover_placeholder" />
@@ -225,11 +224,9 @@
                     android:layout_height="72dp"
                     android:layout_marginStart="28dp"
                     android:layout_marginEnd="28dp"
-                    android:background="@drawable/bg_search_go"
+                    android:background="@drawable/bg_play_button"
                     android:clickable="true"
-                    android:elevation="10dp"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackgroundBorderless">
+                    android:focusable="true">
 
                     <ImageView
                         android:id="@+id/playerPlay"
@@ -264,7 +261,6 @@
                 android:layout_marginRight="8dp"
                 android:background="@drawable/bg_button_primary"
                 android:clickable="true"
-                android:elevation="6dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:orientation="horizontal">
@@ -296,7 +292,7 @@
                 android:ellipsize="middle"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="M4A 直取 · MP3 320K · FLAC（内置 FFmpeg 开源插件）"
+                android:text="M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）"
                 android:textColor="@color/text_tertiary"
                 android:textSize="11sp" />
         </LinearLayout>

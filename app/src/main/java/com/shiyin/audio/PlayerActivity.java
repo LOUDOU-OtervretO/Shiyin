@@ -161,7 +161,7 @@ public class PlayerActivity extends AppCompatActivity {
             Track cur = playback.current();
             if (cur == null) return;
             if (cur.isLocal()) {
-                ShareUtils.shareAudio(this, cur.localUri, cur.title);
+                ShareUtils.shareAudio(this, cur.localUri, cur.displayTitle());
             } else {
                 DownloadDialogs.show(this, cur);
             }
@@ -200,10 +200,10 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
 
-        String key = cur.bvid + "|" + cur.localUri + "|" + cur.cover;
+        String key = cur.cacheKey() + "|" + cur.localUri + "|" + cur.cover;
         if (!Objects.equals(boundKey, key)) {
             boundKey = key;
-            playerTitle.setText(cur.title);
+            playerTitle.setText(cur.displayTitle());
             playerAuthor.setText(cur.author == null || cur.author.isEmpty() ? "未知作者" : cur.author);
             String cover = cur.cover == null ? "" : cur.cover;
             if (cover.isEmpty()) {
@@ -230,7 +230,7 @@ public class PlayerActivity extends AppCompatActivity {
             } else {
                 playerDownloadText.setText("下载音频");
                 playerDownloadIcon.setImageResource(R.drawable.ic_download);
-                playerHint.setText("M4A 直取 · MP3 320K · FLAC（内置 FFmpeg 开源插件）");
+                playerHint.setText("M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）");
                 playerHint.setTextColor(getColor(R.color.text_tertiary));
             }
         }

@@ -510,7 +510,7 @@ public class DownloadService extends Service {
         args.add("-movflags");
         args.add("+faststart");
         args.add("-metadata");
-        args.add("title=" + item.title);
+        args.add("title=" + item.displayTitle());
         args.add("-metadata");
         args.add("artist=" + item.author);
         args.add("-metadata");
@@ -572,31 +572,41 @@ public class DownloadService extends Service {
         args.add("0:a:0");
 
         String phasePrefix;
-        if (fmt == MusicFormat.MP3) {
-            args.add("-c:a");
-            args.add("libmp3lame");
-            args.add("-b:a");
-            args.add("320k");
-            args.add("-id3v2_version");
-            args.add("3");
-            phasePrefix = "转码 MP3 320K";
-        } else if (fmt == MusicFormat.FLAC) {
-            args.add("-c:a");
-            args.add("flac");
-            args.add("-compression_level");
-            args.add("5");
-            phasePrefix = "转码 FLAC";
-        } else {
-            args.add("-c:a");
-            args.add("aac");
-            args.add("-b:a");
-            args.add("192k");
-            args.add("-movflags");
-            args.add("+faststart");
-            phasePrefix = "封装 M4A";
+        switch (fmt) {
+            case MP3:
+                args.add("-c:a");
+                args.add("libmp3lame");
+                args.add("-b:a");
+                args.add("320k");
+                args.add("-id3v2_version");
+                args.add("3");
+                phasePrefix = "转码 MP3 320K";
+                break;
+            case FLAC:
+                args.add("-c:a");
+                args.add("flac");
+                args.add("-compression_level");
+                args.add("5");
+                phasePrefix = "转码 FLAC";
+                break;
+            case WAV:
+                args.add("-c:a");
+                args.add("pcm_s16le");
+                phasePrefix = "封装 WAV";
+                break;
+            case M4A:
+            default:
+                args.add("-c:a");
+                args.add("aac");
+                args.add("-b:a");
+                args.add("192k");
+                args.add("-movflags");
+                args.add("+faststart");
+                phasePrefix = "封装 M4A";
+                break;
         }
         args.add("-metadata");
-        args.add("title=" + item.title);
+        args.add("title=" + item.displayTitle());
         args.add("-metadata");
         args.add("artist=" + item.author);
         args.add("-metadata");
@@ -678,11 +688,8 @@ public class DownloadService extends Service {
     }
 
     private String buildDisplayName(DownloadItem item, MusicFormat fmt) {
-        String base = Formats.sanitizeFileName(item.title + " - " + item.author);
-        String suffix;
-        if (fmt == MusicFormat.MP3) suffix = " [MP3-320K]";
-        else if (fmt == MusicFormat.FLAC) suffix = " [FLAC]";
-        else suffix = " [M4A]";
+        String base = Formats.sanitizeFileName(item.displayTitle() + " - " + item.author);
+        String suffix = " [" + fmt.fileTag + "]";
 
         String candidate = base + suffix + "." + fmt.extension;
         int n = 2;

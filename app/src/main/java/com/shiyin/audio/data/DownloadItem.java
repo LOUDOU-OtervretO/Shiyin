@@ -15,6 +15,10 @@ public class DownloadItem {
     public long cid = 0L;
     public int durationSeconds = 0;
     public String format = "M4A";
+    /** Page of a multi-part video (1-based); title carries the part label when > 1. */
+    public int page = 1;
+    public int pageCount = 0;
+    public String partTitle = "";
     public String qualityLabel = "";
     public String sourceLabel = "";
     public String status = STATUS_RUNNING;
@@ -35,6 +39,9 @@ public class DownloadItem {
         item.cover = track.cover;
         item.cid = track.cid;
         item.durationSeconds = track.durationSeconds;
+        item.page = Math.max(1, track.page);
+        item.pageCount = track.pageCount;
+        item.partTitle = track.partTitle == null ? "" : track.partTitle;
         item.format = fmt.label;
         item.createdAt = System.currentTimeMillis();
         item.status = STATUS_RUNNING;
@@ -51,7 +58,18 @@ public class DownloadItem {
         t.cover = cover;
         t.cid = cid;
         t.durationSeconds = durationSeconds;
+        t.page = Math.max(1, page);
+        t.pageCount = pageCount;
+        t.partTitle = partTitle == null ? "" : partTitle;
         return t;
+    }
+
+    /** Title including the part label for multi-part videos. */
+    public String displayTitle() {
+        if (pageCount <= 1 && page <= 1) return title;
+        String head = title + " · P" + Math.max(1, page);
+        String part = partTitle == null ? "" : partTitle.trim();
+        return part.isEmpty() || part.equals(title) ? head : head + " " + part;
     }
 
     public boolean isRunning() {
@@ -73,6 +91,9 @@ public class DownloadItem {
             o.put("cid", cid);
             o.put("durationSeconds", durationSeconds);
             o.put("format", format);
+            o.put("page", page);
+            o.put("pageCount", pageCount);
+            o.put("partTitle", partTitle);
             o.put("qualityLabel", qualityLabel);
             o.put("sourceLabel", sourceLabel);
             o.put("status", status);
@@ -99,6 +120,9 @@ public class DownloadItem {
         d.cid = o.optLong("cid", 0L);
         d.durationSeconds = o.optInt("durationSeconds", 0);
         d.format = o.optString("format", "M4A");
+        d.page = Math.max(1, o.optInt("page", 1));
+        d.pageCount = o.optInt("pageCount", 0);
+        d.partTitle = o.optString("partTitle", "");
         d.qualityLabel = o.optString("qualityLabel", "");
         d.sourceLabel = o.optString("sourceLabel", "");
         d.status = o.optString("status", STATUS_COMPLETED);

@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1",
-  "notes": "1.0.1：液态玻璃界面、新增设置页（主题颜色 / 文件保存位置 / 更新日志 / 检测更新）。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.1",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.1/Shiyin-1.0.1.apk"
+  "version": "1.0.2",
+  "notes": "1.0.2：首页改为搜索历史、液态玻璃滑块导航、修复按钮方形白光、多P/合集自动续播、新增 WAV 无损导出。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.2",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.2/Shiyin-1.0.2.apk"
 }

@@ -4,6 +4,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:background="@color/bg">
 
     <com.shiyin.audio.ui.AuroraBackgroundView
@@ -39,8 +40,7 @@
                     <FrameLayout
                         android:layout_width="46dp"
                         android:layout_height="46dp"
-                        android:background="@drawable/bg_logo_tile"
-                        android:elevation="6dp">
+                        android:background="@drawable/bg_logo_tile">
 
                         <ImageView
                             android:layout_width="25dp"
@@ -97,7 +97,6 @@
                     android:layout_height="54dp"
                     android:layout_marginTop="16dp"
                     android:background="@drawable/bg_search_pill"
-                    android:elevation="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -148,9 +147,7 @@
                         android:layout_marginEnd="5dp"
                         android:background="@drawable/bg_search_go"
                         android:clickable="true"
-                        android:elevation="3dp"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackgroundBorderless">
+                        android:focusable="true">
 
                         <ImageView
                             android:layout_width="21dp"
@@ -197,7 +194,7 @@
                             android:ellipsize="end"
                             android:fontFamily="sans-serif-black"
                             android:maxLines="1"
-                            android:text="热门推荐"
+                            android:text="发现音乐"
                             android:textColor="@color/text_primary"
                             android:textSize="20sp" />
 
@@ -208,7 +205,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="正在为你挑选好听的声音"
+                            android:text="输入关键词搜索，或从下方历史记录继续"
                             android:textColor="@color/text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -332,6 +329,72 @@
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- 1.0.2: search history shown on the start page instead of an auto search -->
+                <LinearLayout
+                    android:id="@+id/historyPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="20dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="20dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="30dp"
+                            android:layout_height="30dp"
+                            android:background="@drawable/bg_circle_ghost">
+
+                            <ImageView
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_history"
+                                app:tint="@color/accent" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:text="搜索历史"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/historyClear"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingLeft="10dp"
+                            android:paddingTop="5dp"
+                            android:paddingRight="10dp"
+                            android:paddingBottom="5dp"
+                            android:text="清空"
+                            android:textColor="@color/accent_text"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/historyChips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        app:chipSpacingHorizontal="8dp"
+                        app:chipSpacingVertical="8dp" />
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>
@@ -502,7 +565,7 @@
                         android:layout_marginTop="8dp"
                         android:gravity="center"
                         android:lineSpacingExtra="3dp"
-                        android:text="在搜索页点歌曲右侧的下载按钮\n可导出 M4A / MP3 320K / FLAC"
+                        android:text="在搜索页点歌曲右侧的下载按钮\n可导出 M4A / MP3 / FLAC / WAV"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
@@ -513,7 +576,6 @@
                         android:layout_marginTop="18dp"
                         android:background="@drawable/bg_button_primary"
                         android:clickable="true"
-                        android:elevation="4dp"
                         android:focusable="true"
                         android:paddingLeft="24dp"
                         android:paddingTop="11dp"
@@ -856,7 +918,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="当前版本 1.0.1"
+                                android:text="当前版本 1.0.2"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -917,6 +979,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/changelogSummary"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -1072,7 +1135,7 @@
                     android:layout_marginTop="22dp"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="拾音 1.0.1 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
+                    android:text="拾音 1.0.2 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -1090,7 +1153,6 @@
         android:layout_marginBottom="86dp"
         android:background="@drawable/bg_mini_player"
         android:clickable="true"
-        android:elevation="12dp"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -1164,8 +1226,8 @@
             app:tint="@color/text_secondary" />
     </LinearLayout>
 
-    <!-- ============================ BOTTOM NAV ============================ -->
-    <LinearLayout
+    <!-- ============================ BOTTOM NAV (liquid glass) ============================ -->
+    <com.shiyin.audio.ui.LiquidNavView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="64dp"
@@ -1173,20 +1235,12 @@
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_bottom_nav"
-        android:elevation="14dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="6dp">
+        android:padding="4dp">
 
         <LinearLayout
             android:id="@+id/navSearch"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -1211,11 +1265,6 @@
             android:id="@+id/navDownloads"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -1258,11 +1307,6 @@
             android:id="@+id/navSettings"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackgroundBorderless"
             android:gravity="center"
             android:orientation="horizontal">
 
@@ -1282,6 +1326,6 @@
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </LinearLayout>
+    </com.shiyin.audio.ui.LiquidNavView>
 
 </FrameLayout>

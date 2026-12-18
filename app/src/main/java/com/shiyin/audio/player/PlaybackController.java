@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -49,6 +50,7 @@ public final class PlaybackController {
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
     private final List<Track> queue = new ArrayList<>();
     private final Map<String, ResolvedMedia> resolvedCache = new ConcurrentHashMap<>();
+    private final Set<String> resolving = ConcurrentHashMap.newKeySet();
     private final HeaderDataSourceFactory headerFactory = new HeaderDataSourceFactory();
     private final DefaultMediaSourceFactory remoteSourceFactory;
     private final DefaultMediaSourceFactory localSourceFactory;
@@ -61,6 +63,8 @@ public final class PlaybackController {
     private boolean usingHiRes = false;
     private boolean retryBackupUsed = false;
     private long generation = 0L;
+    private int prefetchedIndex = -1;
+    private final Runnable prefetchNextRunnable = this::prefetchNext;
 
     private PlaybackController(Context context) {
         remoteSourceFactory = new DefaultMediaSourceFactory(context)
@@ -72,8 +76,15 @@ public final class PlaybackController {
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
                 .build();
+        // Start playback quickly: short initial buffer, generous read-ahead for long videos.
+        androidx.media3.exoplayer.DefaultLoadControl loadControl =
+                new androidx.media3.exoplayer.DefaultLoadControl.Builder()
+                        .setBufferDurationsMs(15_000, 60_000, 700, 1_500)
+                        .setPrioritizeTimeOverSizeThresholds(true)
+                        .build();
         player = new ExoPlayer.Builder(context)
                 .setMediaSourceFactory(remoteSourceFactory)
+                .setLoadControl(loadControl)
                 .setAudioAttributes(attrs, true)
                 .setHandleAudioBecomingNoisy(true)
                 .build();
@@ -270,8 +281,9 @@ public final class PlaybackController {
             return;
         }
 
-        ResolvedMedia cached = resolvedCache.get(track.bvid);
+        ResolvedMedia cached = resolvedCache.get(track.cacheKey());
         if (cached != null && cached.audio != null && cached.audio.url != null) {
+            insertSiblings(track, cached);
             startRemoteStream(cached, track, play, gen);
             return;
         }
@@ -282,7 +294,8 @@ public final class PlaybackController {
             @Override
             public void onSuccess(ResolvedMedia data) {
                 if (gen != generation) return;
-                resolvedCache.put(track.bvid, data);
+                resolvedCache.put(track.cacheKey(), data);
+                insertSiblings(track, data);
                 startRemoteStream(data, track, play, gen);
             }
 
@@ -295,6 +308,20 @@ public final class PlaybackController {
                 notifyError(message);
             }
         });
+    }
+
+    /**
+     * Multi-part videos ("多P") and collections ("合集") arrive as one search hit. Once the
+     * detail is known, the other pages / episodes are queued right after the current track so
+     * the user can keep listening without going back to the list. Each video is expanded once.
+     */
+    private void insertSiblings(Track track, ResolvedMedia media) {
+        if (media == null || media.siblings == null || media.siblings.isEmpty()) return;
+        if (track.expanded) return;
+        int at = queue.indexOf(track);
+        if (at < 0) return;
+        track.expanded = true;
+        queue.addAll(at + 1, media.siblings);
     }
 
     private void startRemoteStream(ResolvedMedia media, Track track, boolean play, long gen) {
@@ -317,6 +344,40 @@ public final class PlaybackController {
         setSource(stream.url, false);
         player.prepare();
         player.setPlayWhenReady(play);
+        schedulePrefetch();
+    }
+
+    /** Resolves the next remote track ahead of time so switching to it is near-instant. */
+    private void schedulePrefetch() {
+        main.removeCallbacks(prefetchNextRunnable);
+        main.postDelayed(prefetchNextRunnable, 1500L);
+    }
+
+    private void prefetchNext() {
+        int next = index + 1;
+        if (next < 0 || next >= queue.size()) return;
+        final Track track = queue.get(next);
+        if (track == null || track.isLocal()) return;
+        if (prefetchedIndex == next) return;
+        String key = track.cacheKey();
+        if (resolvedCache.containsKey(key)) {
+            prefetchedIndex = next;
+            return;
+        }
+        if (!resolving.add(key)) return;
+        BiliApi.get().resolveAsync(track, new BiliApi.Callback<ResolvedMedia>() {
+            @Override
+            public void onSuccess(ResolvedMedia data) {
+                resolvedCache.put(key, data);
+                prefetchedIndex = next;
+                resolving.remove(key);
+            }
+
+            @Override
+            public void onError(String message) {
+                resolving.remove(key);
+            }
+        });
     }
 
     private void setSource(String uri, boolean local) {
@@ -349,7 +410,7 @@ public final class PlaybackController {
             }
             state = State.ERROR;
             msg = "播放失败，音频地址可能已失效，点击播放可重新解析";
-            resolvedCache.remove(track.bvid);
+            resolvedCache.remove(track.cacheKey());
         }
         errorMessage = msg;
         notifyChanged();

@@ -20,13 +20,18 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import okhttp3.Call;
 import okhttp3.Cookie;
 import okhttp3.CookieJar;
 import okhttp3.HttpUrl;
@@ -38,6 +43,12 @@ import okhttp3.ResponseBody;
 /**
  * Minimal Bilibili public web API client: video search, video detail and play URL resolution.
  * Uses the public web endpoints with browser headers and a warm-up cookie from the homepage.
+ *
+ * Speed notes:
+ *  - the cookie warm-up runs in the background at startup instead of blocking the first request;
+ *  - visible search results are pre-fetched (cid / pages / duration) so a tap goes straight to
+ *    the play-url request;
+ *  - multi-part videos and collections ("合集") are expanded once and cached.
  */
 public final class BiliApi {
     private static final String TAG = "BiliApi";
@@ -46,6 +57,7 @@ public final class BiliApi {
 
     public interface Callback<T> {
         void onSuccess(T data);
+
         void onError(String message);
     }
 
@@ -61,6 +73,21 @@ public final class BiliApi {
         }
     }
 
+    /** One page ("P") of a multi-part video. */
+    public static final class PageInfo {
+        public final long cid;
+        public final String title;
+        public final int durationSeconds;
+        public final int page;
+
+        PageInfo(long cid, String title, int durationSeconds, int page) {
+            this.cid = cid;
+            this.title = title;
+            this.durationSeconds = durationSeconds;
+            this.page = page;
+        }
+    }
+
     public static final class BiliException extends Exception {
         public BiliException(String message) {
             super(message);
@@ -71,10 +98,15 @@ public final class BiliApi {
 
     private final Context app;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService io = Executors.newCachedThreadPool();
+    private final ExecutorService io = Executors.newFixedThreadPool(4);
     private final CopyOnWriteArrayList<Cookie> cookies = new CopyOnWriteArrayList<>();
     private final OkHttpClient client;
+    private final ConcurrentHashMap<String, List<PageInfo>> pagesByBvid = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, List<Track>> episodesByBvid = new ConcurrentHashMap<>();
+    private final Set<String> inFlight = ConcurrentHashMap.newKeySet();
+    private final AtomicInteger searchSeq = new AtomicInteger();
     private volatile boolean warmed = false;
+    private volatile boolean warming = false;
 
     private BiliApi(Context context) {
         this.app = context.getApplicationContext();
@@ -98,14 +130,18 @@ public final class BiliApi {
                         return out;
                     }
                 })
-                .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(25, java.util.concurrent.TimeUnit.SECONDS)
+                .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                 .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                 .build();
     }
 
     public static synchronized void init(Context context) {
-        if (instance == null) instance = new BiliApi(context);
+        if (instance == null) {
+            instance = new BiliApi(context);
+            // Warm the session in the background; requests no longer wait for the homepage.
+            instance.warmAsync();
+        }
     }
 
     public static BiliApi get() {
@@ -113,10 +149,20 @@ public final class BiliApi {
         return instance;
     }
 
+    private void warmAsync() {
+        io.execute(() -> {
+            try {
+                ensureWarm();
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     private void ensureWarm() {
         if (warmed) return;
         synchronized (this) {
             if (warmed) return;
+            warming = true;
             try {
                 Request req = new Request.Builder()
                         .url("https://www.bilibili.com/")
@@ -130,8 +176,10 @@ public final class BiliApi {
                 }
             } catch (Exception e) {
                 Log.w(TAG, "warm-up skipped: " + e.getMessage());
+            } finally {
+                warmed = true;
+                warming = false;
             }
-            warmed = true;
         }
     }
 
@@ -156,18 +204,25 @@ public final class BiliApi {
     // ---------------------------------------------------------------------
 
     public void searchAsync(String keyword, int page, Callback<SearchResult> callback) {
+        final int seq = searchSeq.incrementAndGet();
         io.execute(() -> {
             try {
                 SearchResult result = search(keyword, page);
-                main.post(() -> callback.onSuccess(result));
+                main.post(() -> {
+                    if (seq != searchSeq.get()) return; // a newer search superseded this one
+                    callback.onSuccess(result);
+                });
             } catch (Throwable e) {
-                main.post(() -> callback.onError(messageOf(e)));
+                main.post(() -> {
+                    if (seq != searchSeq.get()) return;
+                    callback.onError(messageOf(e));
+                });
             }
         });
     }
 
     public SearchResult search(String keyword, int page) throws IOException, BiliException {
-        ensureWarm();
+        if (!warmed && !warming) ensureWarm();
         HttpUrl url = HttpUrl.parse("https://api.bilibili.com/x/web-interface/search/type");
         if (url == null) throw new BiliException("接口地址无效");
         HttpUrl built = url.newBuilder()
@@ -262,6 +317,140 @@ public final class BiliApi {
     }
 
     // ---------------------------------------------------------------------
+    // Video detail: pages, duration, collection ("合集") - fetched once per video
+    // ---------------------------------------------------------------------
+
+    /**
+     * Background pre-fetch of the video detail so a later tap resolves with one request only.
+     * Safe to call repeatedly for the same video; duplicate calls are ignored.
+     */
+    public void prefetchAsync(Track track) {
+        prefetchAsync(track, null);
+    }
+
+    /**
+     * Background pre-fetch of the video detail so a later tap resolves with one request only.
+     * Safe to call repeatedly for the same video; duplicate calls are ignored. {@code onDone}
+     * (optional) runs on the main thread once the track has its page count / duration filled in.
+     */
+    public void prefetchAsync(Track track, Runnable onDone) {
+        if (track == null || track.bvid == null || track.bvid.isEmpty()) return;
+        if (track.isLocal()) return;
+        if (pagesByBvid.containsKey(track.bvid) && track.pageCount > 0) return;
+        if (!inFlight.add("view:" + track.bvid)) return;
+        io.execute(() -> {
+            try {
+                JSONObject data = fetchView(track.bvid);
+                applyView(track, data);
+                if (onDone != null) main.post(onDone);
+            } catch (Exception e) {
+                Log.d(TAG, "prefetch skipped for " + track.bvid + ": " + e.getMessage());
+            } finally {
+                inFlight.remove("view:" + track.bvid);
+            }
+        });
+    }
+
+    /** Applies the detail JSON to the track: cid of its page, duration, page list, collection. */
+    private void applyView(Track track, JSONObject data) {
+        if (track == null || data == null) return;
+        String bvid = track.bvid == null ? "" : track.bvid;
+
+        JSONArray pages = data.optJSONArray("pages");
+        List<PageInfo> infos = new ArrayList<>();
+        if (pages != null) {
+            for (int i = 0; i < pages.length(); i++) {
+                JSONObject p = pages.optJSONObject(i);
+                if (p == null) continue;
+                long cid = p.optLong("cid", 0L);
+                if (cid <= 0L) continue;
+                infos.add(new PageInfo(cid, Formats.cleanTitle(p.optString("part", "")),
+                        p.optInt("duration", 0), p.optInt("page", i + 1)));
+            }
+        }
+        if (infos.isEmpty() && data.optLong("cid", 0L) > 0L) {
+            infos.add(new PageInfo(data.optLong("cid", 0L), "", data.optInt("duration", 0), 1));
+        }
+        if (!bvid.isEmpty()) pagesByBvid.put(bvid, infos);
+
+        int pageCount = Math.max(1, infos.size());
+        int wantPage = Math.max(1, Math.min(track.page > 0 ? track.page : 1, pageCount));
+        PageInfo chosen = null;
+        for (PageInfo pi : infos) {
+            if (pi.page == wantPage) {
+                chosen = pi;
+                break;
+            }
+        }
+        if (chosen == null && !infos.isEmpty()) chosen = infos.get(wantPage - 1);
+
+        track.page = wantPage;
+        track.pageCount = pageCount;
+        if (chosen != null) {
+            if (chosen.cid > 0L) track.cid = chosen.cid;
+            if (!chosen.title.isEmpty()) track.partTitle = chosen.title;
+            if (chosen.durationSeconds > 0) track.durationSeconds = chosen.durationSeconds;
+        }
+        if (track.durationSeconds <= 0) track.durationSeconds = data.optInt("duration", 0);
+
+        // Collection ("合集") the video belongs to: queue the other episodes after it.
+        List<Track> episodes = parseEpisodes(data.optJSONObject("ugc_season"));
+        if (!episodes.isEmpty() && !bvid.isEmpty()) episodesByBvid.put(bvid, episodes);
+    }
+
+    private List<Track> parseEpisodes(JSONObject season) {
+        List<Track> out = new ArrayList<>();
+        if (season == null) return out;
+        JSONArray sections = season.optJSONArray("sections");
+        if (sections == null) return out;
+        for (int s = 0; s < sections.length(); s++) {
+            JSONArray eps = sections.optJSONObject(s) == null ? null
+                    : sections.optJSONObject(s).optJSONArray("episodes");
+            if (eps == null) continue;
+            for (int i = 0; i < eps.length(); i++) {
+                JSONObject ep = eps.optJSONObject(i);
+                if (ep == null) continue;
+                Track t = new Track();
+                t.bvid = ep.optString("bvid", "");
+                t.cid = ep.optLong("cid", 0L);
+                JSONObject arc = ep.optJSONObject("arc");
+                String epTitle = Formats.cleanTitle(ep.optString("title", ""));
+                String arcTitle = arc == null ? "" : Formats.cleanTitle(arc.optString("title", ""));
+                t.title = !epTitle.isEmpty() ? epTitle : arcTitle;
+                if (t.title.isEmpty()) continue;
+                if (t.bvid.isEmpty()) continue;
+                if (arc != null) {
+                    t.author = arc.optString("author", "").trim();
+                    JSONObject author = arc.optJSONObject("author");
+                    if (author != null && !author.optString("name", "").isEmpty()) {
+                        t.author = author.optString("name", "").trim();
+                    }
+                    t.cover = Formats.normalizeCover(arc.optString("pic", ""));
+                    t.durationSeconds = arc.optInt("duration", 0);
+                    JSONObject stat = arc.optJSONObject("stat");
+                    if (stat != null) t.playCount = stat.optLong("view", 0L);
+                }
+                t.page = 1;
+                t.pageCount = 1;
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    private JSONObject fetchView(String bvid) throws IOException, BiliException {
+        JSONObject root = getApiJson("https://api.bilibili.com/x/web-interface/view?bvid=" + enc(bvid),
+                "https://www.bilibili.com/video/" + bvid);
+        int code = root.optInt("code", -1);
+        if (code != 0) {
+            throw new BiliException(friendlyCode(code, root.optString("message", "")));
+        }
+        JSONObject data = root.optJSONObject("data");
+        if (data == null) throw new BiliException("没有找到该视频的详情");
+        return data;
+    }
+
+    // ---------------------------------------------------------------------
     // Resolve playable media
     // ---------------------------------------------------------------------
 
@@ -277,31 +466,76 @@ public final class BiliApi {
     }
 
     public ResolvedMedia resolve(Track track) throws IOException, BiliException {
-        ensureWarm();
-        long cid = track.cid;
-        int duration = track.durationSeconds;
-
-        if (cid <= 0L) {
-            JSONObject viewRoot = getApiJson("https://api.bilibili.com/x/web-interface/view?bvid="
-                    + enc(track.bvid), "https://www.bilibili.com/video/" + track.bvid);
-            int code = viewRoot.optInt("code", -1);
-            if (code != 0) {
-                throw new BiliException(friendlyCode(code, viewRoot.optString("message", "")));
+        if (!warmed && !warming) ensureWarm();
+        boolean needDetail = track.cid <= 0L || track.page > 1 || (track.pageCount <= 0 && track.page <= 1);
+        if (needDetail) {
+            List<PageInfo> cachedPages = pagesByBvid.get(track.bvid);
+            if (cachedPages != null && !cachedPages.isEmpty()) {
+                applyView(track, minimalView(cachedPages));
+            } else {
+                applyView(track, fetchView(track.bvid));
             }
-            JSONObject data = viewRoot.optJSONObject("data");
-            if (data == null) throw new BiliException("没有找到该视频的详情");
-            cid = data.optLong("cid", 0L);
-            int dur = data.optInt("duration", 0);
-            if (dur > 0) duration = dur;
-            if (cid <= 0L) throw new BiliException("该视频没有可播放的音轨");
-            track.cid = cid;
-            if (duration > 0) track.durationSeconds = duration;
         }
+        if (track.cid <= 0L) throw new BiliException("该视频没有可播放的音轨");
 
-        ResolvedMedia media = requestPlayUrl(track.bvid, cid, duration);
-        track.cid = cid;
+        int duration = track.durationSeconds;
+        ResolvedMedia media = requestPlayUrl(track.bvid, track.cid, duration);
         if (media.durationSeconds > 0) track.durationSeconds = media.durationSeconds;
+        media.cid = track.cid;
+        media.siblings = siblingsOf(track);
         return media;
+    }
+
+    /** Rebuilds a detail-like object from cached pages so a multi-part track can be re-applied. */
+    private JSONObject minimalView(List<PageInfo> pages) {
+        JSONObject data = new JSONObject();
+        JSONArray arr = new JSONArray();
+        try {
+            for (PageInfo p : pages) {
+                JSONObject o = new JSONObject();
+                o.put("cid", p.cid);
+                o.put("part", p.title);
+                o.put("duration", p.durationSeconds);
+                o.put("page", p.page);
+                arr.put(o);
+            }
+            data.put("pages", arr);
+        } catch (Exception ignored) {
+        }
+        return data;
+    }
+
+    /**
+     * Other pages of a multi-part video, or the remaining episodes of the collection.
+     * Siblings carry cid already so the player can resolve them with a single request.
+     */
+    private List<Track> siblingsOf(Track track) {
+        List<Track> out = new ArrayList<>();
+        List<PageInfo> pages = pagesByBvid.get(track.bvid);
+        if (pages != null && pages.size() > 1) {
+            for (PageInfo p : pages) {
+                if (p.page == track.page) continue;
+                Track t = Track.fromJson(track.toJson());
+                t.cid = p.cid;
+                t.page = p.page;
+                t.pageCount = pages.size();
+                t.partTitle = p.title;
+                t.durationSeconds = p.durationSeconds > 0 ? p.durationSeconds : track.durationSeconds;
+                t.expanded = true;
+                out.add(t);
+            }
+            return out;
+        }
+        List<Track> episodes = episodesByBvid.get(track.bvid);
+        if (episodes != null) {
+            for (Track ep : episodes) {
+                if (ep.bvid.equals(track.bvid)) continue;
+                Track copy = Track.fromJson(ep.toJson());
+                copy.expanded = true;
+                out.add(copy);
+            }
+        }
+        return out;
     }
 
     private ResolvedMedia requestPlayUrl(String bvid, long cid, int duration)

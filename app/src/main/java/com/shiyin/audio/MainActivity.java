@@ -5,7 +5,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -53,8 +52,10 @@ import com.shiyin.audio.net.UpdateChecker;
 import com.shiyin.audio.player.PlaybackController;
 import com.shiyin.audio.ui.DownloadAdapter;
 import com.shiyin.audio.ui.DownloadDialogs;
+import com.shiyin.audio.ui.LiquidNavView;
 import com.shiyin.audio.ui.TrackAdapter;
 import com.shiyin.audio.util.Formats;
+import com.shiyin.audio.util.SearchHistory;
 import com.shiyin.audio.util.Settings;
 import com.shiyin.audio.util.ShareUtils;
 
@@ -63,7 +64,6 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity implements TrackAdapter.Listener, DownloadAdapter.Listener {
     private static final String PREFS = Settings.PREFS;
-    private static final String KEY_LAST_QUERY = Settings.KEY_LAST_QUERY;
     private static final String[] HOT_KEYWORDS = {
             "周杰伦", "林俊杰", "邓紫棋", "薛之谦", "纯音乐",
             "动漫OST", "粤语经典", "华语说唱", "Lo-Fi", "演唱会Live"
@@ -92,6 +92,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private TextView emptyTitle;
     private TextView emptySubtitle;
     private TextView emptyAction;
+    private View historyPanel;
+    private ViewGroup historyChips;
+    private View historyClear;
     private TextView downloadSummary;
     private RecyclerView downloadList;
     private View downloadEmpty;
@@ -102,7 +105,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private TextView miniAuthor;
     private ImageView miniPlay;
     private ImageView miniNext;
-    private View bottomNav;
+    private LiquidNavView bottomNav;
     private LinearLayout navSearch;
     private TextView navSearchText;
     private ImageView navSearchIcon;
@@ -205,12 +208,10 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         updateSaveLocationUi();
         updateThemeUi();
 
+        // 1.0.2: no auto search on launch - show the search history / start page instead.
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        String last = prefs.getString(KEY_LAST_QUERY, "周杰伦");
-        if (last == null || last.trim().isEmpty()) last = "周杰伦";
-        searchInput.setText(last);
-        searchInput.setSelection(searchInput.getText().length());
-        performSearch(last, false);
+        prefs.edit().remove(Settings.KEY_LAST_QUERY).apply();
+        showIdleState();
     }
 
     private void setupWindow() {
@@ -251,6 +252,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         emptyTitle = findViewById(R.id.emptyTitle);
         emptySubtitle = findViewById(R.id.emptySubtitle);
         emptyAction = findViewById(R.id.emptyAction);
+        historyPanel = findViewById(R.id.historyPanel);
+        historyChips = findViewById(R.id.historyChips);
+        historyClear = findViewById(R.id.historyClear);
         downloadSummary = findViewById(R.id.downloadSummary);
         downloadList = findViewById(R.id.downloadList);
         downloadEmpty = findViewById(R.id.downloadEmpty);
@@ -322,6 +326,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         trackList.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                if (dy > 0) prefetchVisibleTracks();
                 if (dy <= 0 || loadingMore || !hasMore) return;
                 LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
                 if (lm == null) return;
@@ -361,29 +366,19 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         });
         clearBtn.setOnClickListener(v -> {
             searchInput.setText("");
-            searchInput.requestFocus();
-            showKeyboard(searchInput);
+            showIdleState();
+        });
+        historyClear.setOnClickListener(v -> {
+            SearchHistory.clear(this);
+            renderHistory();
+            if (currentQuery.isEmpty()) showIdleState();
         });
     }
 
     private void setupChips() {
         chipContainer.removeAllViews();
         for (String keyword : HOT_KEYWORDS) {
-            TextView chip = new TextView(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
-            lp.rightMargin = dp(8);
-            lp.gravity = Gravity.CENTER_VERTICAL;
-            chip.setLayoutParams(lp);
-            chip.setBackgroundResource(R.drawable.bg_chip);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(14), 0, dp(14), 0);
-            chip.setText(keyword);
-            chip.setTextColor(ContextCompat.getColor(this, R.color.chip_text));
-            chip.setTextSize(13);
-            chip.setSingleLine(true);
-            chip.setClickable(true);
-            chip.setFocusable(true);
+            TextView chip = makeChip(keyword, false);
             chip.setOnClickListener(v -> {
                 searchInput.setText(keyword);
                 searchInput.setSelection(keyword.length());
@@ -393,12 +388,59 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         }
     }
 
+    private TextView makeChip(String text, boolean history) {
+        TextView chip = new TextView(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+        lp.rightMargin = dp(8);
+        lp.bottomMargin = dp(8);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        chip.setLayoutParams(lp);
+        chip.setBackgroundResource(history ? R.drawable.bg_chip_history : R.drawable.bg_chip);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(14), 0, dp(14), 0);
+        chip.setText(text);
+        chip.setTextColor(ContextCompat.getColor(this, history ? R.color.accent_text : R.color.chip_text));
+        chip.setTextSize(13);
+        chip.setSingleLine(true);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        return chip;
+    }
+
+    /** Rebuilds the history chips. Hidden entirely when there is no history yet. */
+    private void renderHistory() {
+        historyChips.removeAllViews();
+        List<String> items = SearchHistory.list(this);
+        if (items.isEmpty()) {
+            historyPanel.setVisibility(View.GONE);
+            return;
+        }
+        historyPanel.setVisibility(View.VISIBLE);
+        for (final String kw : items) {
+            TextView chip = makeChip(kw, true);
+            chip.setOnClickListener(v -> {
+                searchInput.setText(kw);
+                searchInput.setSelection(kw.length());
+                performSearch(kw, false);
+            });
+            chip.setOnLongClickListener(v -> {
+                SearchHistory.remove(this, kw);
+                renderHistory();
+                Toast.makeText(this, "已从历史中移除「" + kw + "」", Toast.LENGTH_SHORT).show();
+                return true;
+            });
+            historyChips.addView(chip);
+        }
+    }
+
     private void setupNavigation() {
-        navSearch.setOnClickListener(v -> switchTab(TAB_SEARCH));
-        navDownloads.setOnClickListener(v -> switchTab(TAB_DOWNLOADS));
-        navSettings.setOnClickListener(v -> switchTab(TAB_SETTINGS));
+        bottomNav.setOnTabSelectedListener(index -> {
+            int tab = Math.max(TAB_SEARCH, Math.min(TAB_SETTINGS, index));
+            if (tab != currentTab) applyTab(tab);
+        });
         downloadEmptyAction.setOnClickListener(v -> switchTab(TAB_SEARCH));
-        switchTab(TAB_SEARCH);
+        applyTab(TAB_SEARCH);
     }
 
     private void setupMiniPlayer() {
@@ -414,14 +456,19 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void switchTab(int tab) {
+        bottomNav.setSelectedTab(tab, true);
+        applyTab(tab);
+    }
+
+    private void applyTab(int tab) {
         currentTab = tab;
         searchPage.setVisibility(tab == TAB_SEARCH ? View.VISIBLE : View.GONE);
         downloadsPage.setVisibility(tab == TAB_DOWNLOADS ? View.VISIBLE : View.GONE);
         settingsPage.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
 
-        styleNavItem(navSearch, navSearchText, navSearchIcon, tab == TAB_SEARCH);
-        styleNavItem(navDownloads, navDownloadsText, navDownloadsIcon, tab == TAB_DOWNLOADS);
-        styleNavItem(navSettings, navSettingsText, navSettingsIcon, tab == TAB_SETTINGS);
+        LiquidNavView.styleTab(navSearch, navSearchIcon, navSearchText, tab == TAB_SEARCH);
+        LiquidNavView.styleTab(navDownloads, navDownloadsIcon, navDownloadsText, tab == TAB_DOWNLOADS);
+        LiquidNavView.styleTab(navSettings, navSettingsIcon, navSettingsText, tab == TAB_SETTINGS);
 
         if (tab != TAB_SEARCH) hideKeyboard();
         if (tab == TAB_DOWNLOADS) {
@@ -432,13 +479,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             updateSaveLocationUi();
             updateThemeUi();
         }
-    }
-
-    private void styleNavItem(View container, TextView text, ImageView icon, boolean active) {
-        container.setBackgroundResource(active ? R.drawable.bg_nav_active : 0);
-        int color = ContextCompat.getColor(this, active ? R.color.accent : R.color.text_secondary);
-        text.setTextColor(color);
-        icon.setImageTintList(ColorStateList.valueOf(color));
     }
 
     // ---------------------------------------------------------------------
@@ -465,6 +505,11 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
         settingsFooter.setText("拾音 " + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE
                 + "）· 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份");
+
+        View changelogSummary = findViewById(R.id.changelogSummary);
+        if (changelogSummary instanceof TextView) {
+            ((TextView) changelogSummary).setText(Changelog.latestSummary());
+        }
     }
 
     private void selectTheme(int mode) {
@@ -600,6 +645,34 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     // Search
     // ---------------------------------------------------------------------
 
+    /** Start page: no search performed, history chips (if any) or a short hint are shown. */
+    private void showIdleState() {
+        currentQuery = "";
+        requestSeq++;
+        hasMore = false;
+        loadingMore = false;
+        tracks.clear();
+        trackAdapter.setItems(tracks);
+        loadingState.setVisibility(View.GONE);
+        emptyState.setVisibility(View.GONE);
+        trackList.setVisibility(View.INVISIBLE);
+        trackList.scrollToPosition(0);
+
+        sectionTitle.setText("发现音乐");
+        List<String> history = SearchHistory.list(this);
+        if (history.isEmpty()) {
+            historyPanel.setVisibility(View.GONE);
+            sectionSubtitle.setText("搜索你喜欢的歌曲、歌手或 UP 主");
+            showEmpty("搜点什么好呢",
+                    "输入歌曲或歌手名，从 B 站找到喜欢的声音\n也可以点上面的热门词试试",
+                    null, null);
+            emptyState.setVisibility(View.VISIBLE);
+        } else {
+            sectionSubtitle.setText("输入关键词搜索，或从下方历史记录继续");
+            renderHistory();
+        }
+    }
+
     private void doSearchFromInput() {
         String q = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (q.isEmpty()) {
@@ -625,11 +698,12 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             tracks.clear();
             trackAdapter.setItems(tracks);
             hideEmpty();
+            historyPanel.setVisibility(View.GONE);
             loadingState.setVisibility(View.VISIBLE);
             trackList.setVisibility(View.INVISIBLE);
             sectionTitle.setText("「" + kw + "」");
             sectionSubtitle.setText("正在搜索 B 站…");
-            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_LAST_QUERY, kw).apply();
+            SearchHistory.add(this, kw);
             hideKeyboard();
             api.searchAsync(kw, 1, searchCallback(kw, requestSeq, 1, false));
         } else {
@@ -676,8 +750,10 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                         hideEmpty();
                         trackList.setVisibility(View.VISIBLE);
                         sectionSubtitle.setText("已找到 " + tracks.size() + " 首 · 点歌曲行即可播放");
+                        trackList.scrollToPosition(0);
                     }
                 }
+                prefetchVisibleTracks();
                 updatePlaybackUi();
             }
 
@@ -701,6 +777,28 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                 }
             }
         };
+    }
+
+    /**
+     * 1.0.2: pre-fetch video detail (pages / collection) for the rows near the viewport so a tap
+     * only needs a single play-url request. Duplicate requests are ignored by BiliApi.
+     */
+    private void prefetchVisibleTracks() {
+        if (api == null || trackAdapter == null || tracks.isEmpty()) return;
+        RecyclerView.LayoutManager lm = trackList.getLayoutManager();
+        if (!(lm instanceof LinearLayoutManager)) return;
+        LinearLayoutManager linear = (LinearLayoutManager) lm;
+        int first = Math.max(0, linear.findFirstVisibleItemPosition());
+        int last = Math.min(tracks.size() - 1, linear.findLastVisibleItemPosition() + 8);
+        for (int i = first; i <= last; i++) {
+            final Track t = tracks.get(i);
+            if (t == null || t.pageCount > 0 || t.isLocal()) continue;
+            final int index = i;
+            api.prefetchAsync(t, () -> {
+                if (isFinishing() || index >= tracks.size()) return;
+                trackAdapter.notifyItemChanged(index);
+            });
+        }
     }
 
     private void loadMore() {
@@ -729,7 +827,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     private void hideEmpty() {
         emptyState.setVisibility(View.GONE);
-        trackList.setVisibility(View.VISIBLE);
     }
 
     // ---------------------------------------------------------------------
@@ -809,14 +906,14 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     @Override
     public void onShare(DownloadItem item) {
-        ShareUtils.shareAudio(this, item.localUri, item.title);
+        ShareUtils.shareAudio(this, item.localUri, item.displayTitle());
     }
 
     @Override
     public void onDelete(DownloadItem item) {
         new AlertDialog.Builder(this)
                 .setTitle("删除下载")
-                .setMessage("将删除《" + item.title + "》并同时移除已保存的音频文件，确定继续吗？")
+                .setMessage("将删除《" + item.displayTitle() + "》并同时移除已保存的音频文件，确定继续吗？")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("删除", (dialog, which) -> {
                     Track cur = playback.current();
@@ -846,7 +943,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         if (trackAdapter == null || miniPlayer == null) return;
         Track cur = playback.current();
         boolean playing = playback.isPlaying();
-        trackAdapter.setPlayback(cur != null && !cur.isLocal() ? cur.bvid : "", playing);
+        trackAdapter.setPlayback(cur != null && !cur.isLocal() ? cur.cacheKey() : "", playing);
 
         if (cur == null) {
             miniPlayer.setVisibility(View.GONE);
@@ -854,7 +951,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             return;
         }
         miniPlayer.setVisibility(View.VISIBLE);
-        miniTitle.setText(cur.title);
+        miniTitle.setText(cur.displayTitle());
         String sub = cur.author == null ? "" : cur.author;
         if (cur.isLocal()) sub = sub + (sub.isEmpty() ? "" : " · ") + "本地音频";
         miniAuthor.setText(sub);

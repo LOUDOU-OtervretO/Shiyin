@@ -1,22 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="28dp" />
-            <gradient
-                android:angle="315"
-                android:endColor="#26FF5E8A"
-                android:startColor="#2E8B5CFF"
-                android:type="linear" />
-        </shape>
-    </item>
-    <item>
-        <shape android:shape="rectangle">
-            <corners android:radius="28dp" />
-            <solid android:color="@android:color/transparent" />
-            <stroke
-                android:width="1dp"
-                android:color="@color/glass_stroke" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Soft round glow used behind covers / empty-state icons (replaces elevation shadows). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <gradient
+        android:centerColor="#33FF5E8A"
+        android:endColor="#008B5CFF"
+        android:gradientRadius="26dp"
+        android:startColor="#40FF8FB2"
+        android:type="radial" />
+</shape>

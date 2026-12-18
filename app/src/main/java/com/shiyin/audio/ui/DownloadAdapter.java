@@ -123,10 +123,8 @@ public class DownloadAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         h.title.setText(item.title);
         h.title.setTextColor(h.itemView.getContext().getColor(current ? R.color.accent_text : R.color.text_primary));
 
-        String fmt;
-        if ("MP3".equals(item.format)) fmt = "MP3 320K";
-        else if ("FLAC".equals(item.format)) fmt = "FLAC 无损";
-        else fmt = "M4A 原始";
+        // Derive the tag from the format enum so every export format is labelled correctly.
+        String fmt = MusicFormat.fromLabel(item.format).title.replace(" · ", " ").replace("原始直取", "原始");
         String meta = fmt + " · " + Formats.bytes(item.sizeBytes);
         if (item.author != null && !item.author.isEmpty()) meta += " · " + item.author;
         h.meta.setText(meta);
