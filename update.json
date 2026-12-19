@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "notes": "1.0.2：首页改为搜索历史、液态玻璃滑块导航、修复按钮方形白光、多P/合集自动续播、新增 WAV 无损导出。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.2",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.2/Shiyin-1.0.2.apk"
+  "version": "1.0.3",
+  "notes": "1.0.3：底部液态玻璃导航显示优化 —— 磨砂颗粒、高光、描边与内阴影，页面底部渐隐，按住拖动更有立体感。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.3",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.3/Shiyin-1.0.3.apk"
 }

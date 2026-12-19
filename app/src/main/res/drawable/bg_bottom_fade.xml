@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft scrim above the liquid-glass bottom bar so scrolling content fades out instead of
+     showing through the nav. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="90"
+        android:startColor="@color/page_fade_start"
+        android:endColor="@color/page_fade_end"
+        android:type="linear" />
+</shape>

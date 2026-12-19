@@ -7,7 +7,7 @@
 - 语言：Java + Android Views（不依赖 Kotlin / Compose）
 - 播放器：AndroidX Media3 ExoPlayer
 - 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC / PCM 编码器），全程在 App 内完成
-- 版本：1.0.2（versionCode 3），minSdk 26 / targetSdk 35
+- 版本：1.0.3（versionCode 4），minSdk 26 / targetSdk 35
 - 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
 ---

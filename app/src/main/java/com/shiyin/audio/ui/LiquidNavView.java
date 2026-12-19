@@ -3,6 +3,8 @@ package com.shiyin.audio.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
@@ -10,6 +12,7 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import java.util.Random;
 import android.util.AttributeSet;
 import android.view.Choreographer;
 import android.view.MotionEvent;
@@ -50,6 +53,13 @@ public class LiquidNavView extends ViewGroup {
     private final Paint sliderFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sliderStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint innerShadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint hairlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Bitmap grainBitmap;
+    private BitmapShader grainShader;
     private final RectF bodyRect = new RectF();
     private final RectF sliderRect = new RectF();
     private final RectF innerRect = new RectF();
@@ -287,7 +297,10 @@ public class LiquidNavView extends ViewGroup {
         frameRunning = false;
         float dt = lastFrameNanos == 0L ? 1f / 60f : (nanos - lastFrameNanos) / 1_000_000_000f;
         lastFrameNanos = nanos;
-        dt = Math.max(1f / 240f, Math.min(0.032f, dt));
+        // Frame time is capped loosely: the fade must stay wall-clock correct even when a slow
+        // device drops frames, otherwise the press glow lingers for seconds.
+        float realDt = Math.max(1f / 240f, Math.min(0.1f, dt));
+        dt = Math.max(1f / 240f, Math.min(0.05f, dt));
 
         boolean springActive = false;
         if (!dragging) {
@@ -307,7 +320,7 @@ public class LiquidNavView extends ViewGroup {
         boolean settled = !dragging && !springActive;
         float alphaTarget = (dragging || !settled) ? 1f : 0f;
         float rate = alphaTarget > pressAlpha ? 12f : 3.2f; // form quickly, fade slowly
-        pressAlpha += (alphaTarget - pressAlpha) * Math.min(1f, dt * rate);
+        pressAlpha += (alphaTarget - pressAlpha) * Math.min(1f, realDt * rate);
         if (Math.abs(pressAlpha - alphaTarget) < 0.004f) pressAlpha = alphaTarget;
 
         invalidate();
@@ -327,41 +340,106 @@ public class LiquidNavView extends ViewGroup {
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
+    /** Fine frost grain tiled inside the plate; deterministic so it never flickers between frames. */
+    private Bitmap grain() {
+        if (grainBitmap != null) return grainBitmap;
+        int size = 96;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        int[] px = new int[size * size];
+        Random rnd = new Random(0x5EED5EEDL);
+        for (int i = 0; i < px.length; i++) {
+            int v = rnd.nextInt(256);
+            int a = 2 + (Math.abs(v - 128) >> 3); // 2..17
+            px[i] = (v > 127 ? 0x00FFFFFF : 0x00000000) | (a << 24);
+        }
+        bmp.setPixels(px, 0, size, 0, 0, size, size);
+        grainBitmap = bmp;
+        return bmp;
+    }
+
+    private BitmapShader grainShader() {
+        if (grainShader == null) {
+            grainShader = new BitmapShader(grain(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+        }
+        return grainShader;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         float d = getResources().getDisplayMetrics().density;
         float radius = 28f * d;
-        bodyRect.set(0f, 0f, getWidth(), getHeight());
+        float w = getWidth();
+        float h = getHeight();
+        boolean night = isNight();
+        bodyRect.set(0f, 0f, w, h);
 
-        // Glass body: translucent plate with its own soft shadow.
+        // 1) Glass plate: translucent fill with its own soft drop shadow.
         bodyPaint.setColor(ContextCompat.getColor(getContext(), R.color.nav_fill));
         canvas.drawRoundRect(bodyRect, radius, radius, bodyPaint);
 
-        // Rim: hairline that brightens along the top-left, barely-there violet at the far edge.
-        rimPaint.setShader(new LinearGradient(0f, 0f, getWidth(), getHeight(),
-                new int[]{
-                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_highlight), 1.0f),
-                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_stroke), 0.6f),
-                        withAlpha(ContextCompat.getColor(getContext(), R.color.accent_violet), 0.28f)
-                },
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(bodyRect, radius, radius, rimPaint);
-        rimPaint.setShader(null);
+        // 2) Frost: tiled grain breaks up whatever is behind the plate so it reads frosted,
+        //    not merely transparent.
+        grainPaint.setShader(grainShader());
+        grainPaint.setAlpha(night ? 110 : 150);
+        canvas.drawRoundRect(bodyRect, radius, radius, grainPaint);
+        grainPaint.setAlpha(255);
+        grainPaint.setShader(null);
 
-        // Top gloss across the upper half of the plate.
-        glossPaint.setShader(new LinearGradient(0f, 0f, 0f, getHeight(),
+        // 3) Soft top light -> faint bottom depth.
+        glossPaint.setStyle(Paint.Style.FILL);
+        glossPaint.setShader(new LinearGradient(0f, 0f, 0f, h,
                 new int[]{
-                        withAlpha(Color.WHITE, isNight() ? 0.06f : 0.45f),
-                        withAlpha(Color.WHITE, 0f)
-                }, new float[]{0f, 0.6f}, Shader.TileMode.CLAMP));
+                        withAlpha(Color.WHITE, night ? 0.08f : 0.60f),
+                        withAlpha(Color.WHITE, 0f),
+                        withAlpha(Color.BLACK, night ? 0f : 0.03f)
+                }, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(bodyRect, radius, radius, glossPaint);
         glossPaint.setShader(null);
 
-        drawSlider(canvas, d);
+        // 4) Specular bloom coming from the upper-left, like light grazing a thick lens.
+        sheenPaint.setShader(new RadialGradient(w * 0.26f, -h * 0.18f, w * 0.55f,
+                new int[]{
+                        withAlpha(Color.WHITE, night ? 0.15f : 0.62f),
+                        withAlpha(Color.WHITE, 0f)
+                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, sheenPaint);
+        sheenPaint.setShader(null);
+
+        // 5) Inner shade at the bottom edge: gives the slab visible thickness.
+        innerShadePaint.setShader(new LinearGradient(0f, h - 22f * d, 0f, h,
+                new int[]{
+                        withAlpha(Color.BLACK, 0f),
+                        withAlpha(Color.BLACK, night ? 0.28f : 0.06f)
+                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, innerShadePaint);
+        innerShadePaint.setShader(null);
+
+        // 6) Outer hairline so the edge stays defined on bright backgrounds.
+        hairlinePaint.setStyle(Paint.Style.STROKE);
+        hairlinePaint.setStrokeWidth(1f * d);
+        hairlinePaint.setColor(ContextCompat.getColor(getContext(), R.color.glass_hairline));
+        float in = 0.5f * d;
+        innerRect.set(in, in, w - in, h - in);
+        canvas.drawRoundRect(innerRect, radius - in, radius - in, hairlinePaint);
+
+        // 7) Rim: hairline that brightens along the top-left, barely-there violet at the far edge.
+        rimPaint.setShader(new LinearGradient(0f, 0f, w, h,
+                new int[]{
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_highlight), night ? 1.0f : 0.85f),
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.glass_stroke), night ? 0.6f : 0.5f),
+                        withAlpha(ContextCompat.getColor(getContext(), R.color.accent_violet), 0.28f)
+                },
+                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        float in2 = 1.2f * d;
+        innerRect.set(in2, in2, w - in2, h - in2);
+        canvas.drawRoundRect(innerRect, radius - in2, radius - in2, rimPaint);
+        rimPaint.setShader(null);
+
+        drawSlider(canvas, d, night);
     }
 
-    private void drawSlider(Canvas canvas, float d) {
+    private void drawSlider(Canvas canvas, float d, boolean night) {
         float inset = 3f * d;
         float w = cellWidth * (1f + stretch * 2f);
         float h = getHeight() - inset * 2f - stretch * 8f * d;
@@ -383,6 +461,14 @@ public class LiquidNavView extends ViewGroup {
         float p = pressAlpha;
         int accent = ContextCompat.getColor(getContext(), R.color.accent);
         int violet = ContextCompat.getColor(getContext(), R.color.accent_violet);
+
+        // Raised lens: a soft accent-tinted shadow under the formed slider (drawn by the view
+        // itself, never android:elevation).
+        sliderShadowPaint.setStyle(Paint.Style.FILL);
+        sliderShadowPaint.setColor(withAlpha(accent, 0.22f * p));
+        sliderShadowPaint.setShadowLayer(12f * d, 0f, 3f * d, withAlpha(accent, 0.5f * p));
+        canvas.drawRoundRect(sliderRect, radius, radius, sliderShadowPaint);
+        sliderShadowPaint.clearShadowLayer();
 
         // Light field pooled under the finger, fading toward the slider edges.
         float lx = Math.max(sliderRect.left, Math.min(sliderRect.right, lightX));
@@ -416,12 +502,23 @@ public class LiquidNavView extends ViewGroup {
                 }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(innerRect, Math.max(1f, radius - d), Math.max(1f, radius - d), glossPaint);
         glossPaint.setShader(null);
+
+        // Faint shade along the lower inside edge so the slider reads as a convex lens.
+        innerShadePaint.setShader(new LinearGradient(0f, sliderRect.top + h * 0.5f, 0f, sliderRect.bottom,
+                new int[]{
+                        withAlpha(Color.BLACK, 0f),
+                        withAlpha(Color.BLACK, (night ? 0.24f : 0.07f) * p)
+                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(innerRect, Math.max(1f, radius - d), Math.max(1f, radius - d), innerShadePaint);
+        innerShadePaint.setShader(null);
     }
 
     /** Styles one tab (icon + label) for the active/inactive state. */
     public static void styleTab(ViewGroup tab, ImageView icon, TextView text, boolean active) {
-        int color = ContextCompat.getColor(tab.getContext(), active ? R.color.accent : R.color.text_secondary);
-        text.setTextColor(color);
-        icon.setImageTintList(ColorStateList.valueOf(color));
+        int iconColor = ContextCompat.getColor(tab.getContext(), active ? R.color.accent : R.color.text_secondary);
+        // Deeper accent for the label: keeps contrast on the bright glass in light mode.
+        int labelColor = ContextCompat.getColor(tab.getContext(), active ? R.color.accent_text : R.color.text_secondary);
+        text.setTextColor(labelColor);
+        icon.setImageTintList(ColorStateList.valueOf(iconColor));
     }
 }
