@@ -101,23 +101,11 @@
                 android:orientation="vertical"
                 android:paddingLeft="22dp">
 
-                <!-- Top bar -->
+                <!-- Top bar (1.0.5: the back button now floats at the screen's top-left corner) -->
                 <FrameLayout
+                    android:id="@+id/playerTopBar"
                     android:layout_width="match_parent"
                     android:layout_height="42dp">
-
-                    <ImageView
-                        android:id="@+id/playerBack"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_gravity="center_vertical|start"
-                        android:background="@drawable/bg_circle_ghost"
-                        android:clickable="true"
-                        android:contentDescription="返回"
-                        android:focusable="true"
-                        android:padding="9dp"
-                        android:src="@drawable/ic_arrow_back"
-                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -325,36 +313,26 @@
                         android:padding="10dp"
                         android:src="@drawable/ic_skip_next"
                         app:tint="@color/text_primary" />
-                </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/playerDownloadBtn"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_button_primary"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:orientation="horizontal">
+                    <!-- 1.0.5: compact round download / share button right after >| in landscape. -->
+                    <FrameLayout
+                        android:id="@+id/playerDownloadBtn"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="14dp"
+                        android:background="@drawable/bg_download_round"
+                        android:clickable="true"
+                        android:focusable="true">
 
-                    <ImageView
-                        android:id="@+id/playerDownloadIcon"
-                        android:layout_width="19dp"
-                        android:layout_height="19dp"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_download"
-                        app:tint="@color/white" />
-
-                    <TextView
-                        android:id="@+id/playerDownloadText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="下载音频"
-                        android:textColor="@color/white"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        <ImageView
+                            android:id="@+id/playerDownloadIcon"
+                            android:layout_width="21dp"
+                            android:layout_height="21dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_download"
+                            app:tint="@color/white" />
+                    </FrameLayout>
                 </LinearLayout>
 
                 <TextView
@@ -371,5 +349,21 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
+
+    <!-- 1.0.5: floating back key pinned to the screen's top-left corner (all orientations). -->
+    <ImageView
+        android:id="@+id/playerBack"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_gravity="top|start"
+        android:layout_marginLeft="14dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_circle_ghost"
+        android:clickable="true"
+        android:contentDescription="返回"
+        android:focusable="true"
+        android:padding="9dp"
+        android:src="@drawable/ic_arrow_back"
+        app:tint="@color/text_primary" />
 
 </FrameLayout>

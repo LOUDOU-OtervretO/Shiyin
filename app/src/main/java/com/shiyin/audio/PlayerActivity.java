@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.SeekBar;
@@ -174,12 +175,23 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.playerRoot), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
             View content = findViewById(R.id.playerContent);
             boolean landscape = getResources().getConfiguration().orientation
                     == Configuration.ORIENTATION_LANDSCAPE;
-            content.setPadding(content.getPaddingLeft(), dp(landscape ? 4 : 8) + bars.top,
-                    content.getPaddingRight(), dp(landscape ? 8 : 20) + bars.bottom);
+            content.setPadding(dp(landscape ? 30 : 22) + bars.left,
+                    dp(landscape ? 4 : 8) + bars.top,
+                    dp(landscape ? 30 : 22) + bars.right,
+                    dp(landscape ? 8 : 20) + bars.bottom);
+            // 1.0.5: the back key floats at the screen's top-left corner in every layout.
+            if (playerBack != null) {
+                ViewGroup.MarginLayoutParams lp =
+                        (ViewGroup.MarginLayoutParams) playerBack.getLayoutParams();
+                lp.leftMargin = dp(14) + bars.left;
+                lp.topMargin = dp(landscape ? 8 : 10) + bars.top;
+                playerBack.setLayoutParams(lp);
+            }
             return insets;
         });
     }
@@ -325,12 +337,16 @@ public class PlayerActivity extends AppCompatActivity {
                         .into(playerBg);
             }
             if (cur.isLocal()) {
-                playerDownloadText.setText(L10n.t("分享音频"));
+                // 1.0.5: the landscape layout uses a compact round button with no label,
+                // so playerDownloadText may be null there.
+                if (playerDownloadText != null) playerDownloadText.setText(L10n.t("分享音频"));
+                playerDownloadBtn.setContentDescription(L10n.t("分享音频"));
                 playerDownloadIcon.setImageResource(R.drawable.ic_share);
                 playerHint.setText(L10n.t("本地音频 · 已保存到设置里的保存位置"));
                 playerHint.setTextColor(getColor(R.color.text_secondary));
             } else {
-                playerDownloadText.setText(L10n.t("下载音频"));
+                if (playerDownloadText != null) playerDownloadText.setText(L10n.t("下载音频"));
+                playerDownloadBtn.setContentDescription(L10n.t("下载音频"));
                 playerDownloadIcon.setImageResource(R.drawable.ic_download);
                 playerHint.setText(L10n.t("M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）"));
                 playerHint.setTextColor(getColor(R.color.text_tertiary));

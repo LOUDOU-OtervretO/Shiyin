@@ -48,9 +48,7 @@
     <color name="scrim_start">#C4080A12</color>
     <color name="scrim_mid">#D9080A12</color>
     <color name="scrim_end">#FA080A12</color>
-    <color name="page_fade_start">#00080A12</color>
-    <color name="page_fade_end">#F2080A12</color>
-    <color name="nav_grain">#CCFFFFFF</color>
+        <color name="nav_grain">#CCFFFFFF</color>
     <color name="cover_placeholder_start">#3D4A3466</color>
     <color name="cover_placeholder_end">#2A18233A</color>
     <color name="aurora_pink">#FF4F86</color>

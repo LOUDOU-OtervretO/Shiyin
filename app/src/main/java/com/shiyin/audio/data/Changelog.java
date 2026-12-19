@@ -23,6 +23,14 @@ public final class Changelog {
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     static {
+        ENTRIES.add(new Entry("1.0.5", "2026-12-19", new String[]{
+                "优化：底部导航改用实时着色器 Liquid Glass 玻璃，SDF 距离场与平滑并集实时计算轮廓、法线与高光",
+                "新增：长按导航滑块以触摸点为中心弹性放大，拖动时跟随手指并在靠近胶囊边缘时与导航液体融合，松手回弹吸附后光场缓慢退场",
+                "新增：玻璃根据法线实时折射背景并产生轻微红蓝色散，随设备姿态变化的虚拟光源驱动镜面高光；待机仅保留纤细浅边框",
+                "修复：移除设置页底部导航上方的大块淡黑色渐隐遮罩，页面内容直接透过玻璃显示",
+                "优化：播放页返回键移至屏幕左上角，适配横竖屏、挖孔与系统栏",
+                "优化：横屏播放页的下载 / 分享按钮移至下一首右侧并改为圆形渐变按钮，竖屏保持底部大按钮"
+        }));
         ENTRIES.add(new Entry("1.0.4", "2026-12-19", new String[]{
                 "新增：软件更名为「阿布音乐库」，启用全新白底角色图标",
                 "新增：支持在设置中切换显示语言（简体中文 / 繁體中文 / English），即时生效",
@@ -71,7 +79,9 @@ public final class Changelog {
         if (ENTRIES.isEmpty()) return "";
         Entry e = ENTRIES.get(0);
         String first = e.items.length > 0 ? e.items[0] : "";
-        if (first.startsWith("新增：")) first = first.substring(3);
+        if (first.startsWith("新增：") || first.startsWith("优化：") || first.startsWith("修复：")) {
+            first = first.substring(3);
+        }
         int cut = first.indexOf('，');
         if (cut > 0) first = first.substring(0, cut);
         return e.version + " " + L10n.t(first);

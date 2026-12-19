@@ -39,23 +39,10 @@
             android:paddingRight="22dp"
             android:paddingBottom="20dp">
 
-            <!-- Top bar -->
+            <!-- Top bar (1.0.5: the back button now floats at the screen's top-left corner) -->
             <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="50dp">
-
-                <ImageView
-                    android:id="@+id/playerBack"
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:layout_gravity="center_vertical|start"
-                    android:background="@drawable/bg_circle_ghost"
-                    android:clickable="true"
-                    android:contentDescription="返回"
-                    android:focusable="true"
-                    android:padding="9dp"
-                    android:src="@drawable/ic_arrow_back"
-                    app:tint="@color/text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -368,5 +355,22 @@
                 android:textSize="11sp" />
         </LinearLayout>
     </ScrollView>
+
+    <!-- 1.0.5: floating back key pinned to the screen's top-left corner (all orientations). -->
+    <ImageView
+        android:id="@+id/playerBack"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_gravity="top|start"
+        android:layout_marginLeft="14dp"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_circle_ghost"
+        android:clickable="true"
+        android:contentDescription="返回"
+        android:elevation="0dp"
+        android:focusable="true"
+        android:padding="9dp"
+        android:src="@drawable/ic_arrow_back"
+        app:tint="@color/text_primary" />
 
 </FrameLayout>

@@ -1303,7 +1303,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="当前版本 1.0.4"
+                                android:text="当前版本 1.0.5"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1368,7 +1368,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="1.0.4 软件更名为「阿布音乐库」"
+                                android:text="1.0.5 实时着色器液态玻璃导航"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1520,23 +1520,14 @@
                     android:layout_marginTop="22dp"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="阿布音乐库 1.0.4 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
+                    android:text="阿布音乐库 1.0.5 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
         </ScrollView>
     </FrameLayout>
 
-    <!-- Fades page content out above the liquid-glass nav so nothing shows through it. -->
-    <View
-        android:id="@+id/bottomFade"
-        android:layout_width="match_parent"
-        android:layout_height="152dp"
-        android:layout_gravity="bottom"
-        android:background="@drawable/bg_bottom_fade"
-        android:clickable="false"
-        android:focusable="false"
-        android:importantForAccessibility="no" />
+    <!-- 1.0.5: the old bottom fade mask was removed; the liquid-glass nav refracts whatever is behind it. -->
 
     <!-- ============================ MINI PLAYER ============================ -->
     <LinearLayout
@@ -1623,14 +1614,16 @@
     </LinearLayout>
 
     <!-- ============================ BOTTOM NAV (liquid glass) ============================ -->
+    <!-- 1.0.5: 96dp = 64dp glass body + 16dp transparent padding on every side for the
+         realtime-shader contact shadow and liquid fusion with the slider. -->
     <com.shiyin.audio.ui.LiquidNavView
         android:id="@+id/bottomNav"
         android:layout_width="wrap_content"
-        android:layout_height="64dp"
+        android:layout_height="96dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="0dp"
         android:padding="4dp">
 
         <LinearLayout

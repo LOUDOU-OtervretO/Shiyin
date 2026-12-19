@@ -169,21 +169,21 @@ Abu Music · 听见喜欢，留住声音	Abu Music · Keep every sound you love
 恢复默认文件夹	Restore default folder
 版本与更新	Version & updates
 检测更新	Check for updates
-当前版本 1.0.4	Current version 1.0.4
-1.0.4 软件更名为「阿布音乐库」	1.0.4 Renamed to Abu Music
+当前版本 1.0.5	Current version 1.0.5
+1.0.5 实时着色器液态玻璃导航	1.0.5 Real-time shader Liquid Glass navigation
 开源作者 LOUDOU-OtervretO	Open-source author LOUDOU-OtervretO
 GitHub 图标 · 查看源码、更新与问题反馈	GitHub · Source code, updates and feedback
 MIT · FFmpegKit LGPL-3.0 · 与哔哩哔哩官方无关	MIT · FFmpegKit LGPL-3.0 · Not affiliated with Bilibili
-阿布音乐库 1.0.4 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music 1.0.4 · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
+阿布音乐库 1.0.5 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music 1.0.5 · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
 未在播放	Nothing playing
 播放或暂停	Play or pause
 下一首	Next
 下载	Downloads
-返回	Back
 正在播放	Now Playing
 歌曲标题	Song title
 UP主	Creator
 上一首	Previous
+返回	Back
 准备中 0%	Preparing 0%
 MP3 320K · 5.8 MB · 歌手	MP3 320K · 5.8 MB · Artist
 分享	Share
@@ -191,6 +191,42 @@ MP3 320K · 5.8 MB · 歌手	MP3 320K · 5.8 MB · Artist
 UP主 · 4:30 · 12.3万播放	Creator · 4:30 · 123K plays
 选择音频格式	Choose audio format
 音源策略：优先直接提取 B 站独立音频流；若没有独立音轨，才回退下载视频流并用 App 内置的 FFmpeg 开源插件提取音频，无需跳转其他转换软件。	Source policy: prefers extracting Bilibili's standalone audio stream directly; only when there is no separate audio track does it fall back to downloading the video stream and extracting audio with the built-in open-source FFmpeg plugin — no external converter needed.
+优化：底部导航改用实时着色器 Liquid Glass 玻璃，SDF 距离场与平滑并集实时计算轮廓、法线与高光	Improved: bottom navigation now renders its Liquid Glass with a real-time shader — signed distance fields and smooth unions compute the silhouette, normals and highlights every frame
+新增：长按导航滑块以触摸点为中心弹性放大，拖动时跟随手指并在靠近胶囊边缘时与导航液体融合，松手回弹吸附后光场缓慢退场	New: long-pressing the nav slider swells it elastically around your finger; dragging follows the finger and melts into the pill edge like liquid, then springs back and fades to rest on release
+新增：玻璃根据法线实时折射背景并产生轻微红蓝色散，随设备姿态变化的虚拟光源驱动镜面高光；待机仅保留纤细浅边框	New: the glass refracts the page behind it from live normals with a faint red/blue dispersion fringe, lit by a virtual light that follows device attitude; idle keeps only a thin light border
+修复：移除设置页底部导航上方的大块淡黑色渐隐遮罩，页面内容直接透过玻璃显示	Fixed: removed the large pale-dark fade mask above the bottom navigation on the Settings page — page content now shows straight through the glass
+优化：播放页返回键移至屏幕左上角，适配横竖屏、挖孔与系统栏	Improved: player back button moved to the screen's top-left corner, adapted to portrait/landscape, cutouts and system bars
+优化：横屏播放页的下载 / 分享按钮移至下一首右侧并改为圆形渐变按钮，竖屏保持底部大按钮	Improved: in landscape the player's download/share button now sits right of the next-track button as a round gradient button; portrait keeps the large bottom button
+新增：软件更名为「阿布音乐库」，启用全新白底角色图标	New: the app is renamed to “Abu Music” with a brand-new white-background character icon
+新增：支持在设置中切换显示语言（简体中文 / 繁體中文 / English），即时生效	New: display language can be switched in Settings (简体中文 / 繁體中文 / English), taking effect immediately
+新增：设置「播放」分区 —— 后台播放开关，以及播放器界面（屏幕方向 / 封面样式 / 播放模式）	New: “Playback” section in Settings — background play switch and Player screen options (orientation / cover style / play mode)
+新增：设置中标注开源作者 LOUDOU-OtervretO，并显示 GitHub 图标入口	New: Settings credits open-source author LOUDOU-OtervretO with a GitHub icon entry
+新增：播放页唱片样式 —— 黑胶唱片纹理，随播放状态旋转、暂停与继续	New: vinyl style on the player page — black vinyl grooves that spin with playback and pause/resume with it
+新增：播放页支持横竖屏切换（自动 / 默认横屏 / 默认竖屏），横屏为左右分栏布局	New: player page supports orientation switching (Auto / Landscape / Portrait) with a split two-column landscape layout
+新增：播放模式支持顺序播放与单曲循环，可在设置或播放页胶囊按钮切换	New: play modes — play in order or repeat one, switchable in Settings or from the pill button on the player page
+优化：底部导航固定宽度居中，单格按钮固定 1.5 : 1 宽高比，平板与宽屏下不再拉伸	Improved: bottom navigation now has a fixed width, sits centred, and each tab keeps a fixed 1.5 : 1 aspect ratio — no more stretching on tablets and wide screens
+优化：默认下载目录更名为 Music/AbuMusic	Improved: the default download folder is renamed to Music/AbuMusic
+优化：底部液态玻璃导航整体重绘 —— 加入细颗粒磨砂质感、左上角高光、外缘细描边与底部内阴影，浅色背景下轮廓更清晰	Improved: bottom liquid-glass navigation redrawn — fine frosted grain, top-left highlight, thin edge strokes and bottom inner shadow for clearer contours on light backgrounds
+优化：页面底部增加渐隐遮罩，滚动内容到导航前自然淡出，导航玻璃后方不再透出文字	Improved: added a bottom fade mask so scrolling content fades out before the navigation and never shows through the glass
+优化：按住拖动时滑块增加投影与镜片内阴影，立体感更强；选中标签文字改为更深的强调色，对比度更高	Improved: slider gains a drop shadow and inner lens shading while pressed and dragging; selected tab labels use a deeper accent colour for better contrast
+新增：首页不再默认搜索某位歌手，改为展示本地搜索历史（最多 20 条，长按单条可删除，可一键清空）	New: home no longer auto-searches an artist; it shows local search history instead (up to 20 items, long-press to remove one, clear all in one tap)
+新增：底部导航改为液态玻璃滑块，待机仅保留纤细边框，按住时光场成形、拖动带阻尼回弹、松手吸附后光场缓慢退场	New: bottom navigation uses a liquid-glass slider — only a thin outline at rest; light forms while pressed, glides with damping and bounce, snaps on release and slowly fades back
+新增：更多导出格式 —— WAV (PCM 16bit 无损波形)	New: more export formats — WAV (PCM 16-bit lossless waveform)
+新增：多P视频与合集自动续播，播放当前页后会把同视频其余分页 / 同合集其余分集加入播放队列，列表显示 P2/5 之类的分页标记	New: multi-part videos and collections auto-continue — remaining pages/episodes are queued after the current one, with P2/5 style badges in lists
+修复：圆形与圆角按钮底部的方形白光溢出，全部改为按钮自身绘制的柔光，去掉 elevation 阴影	Fixed: square white glow overflowing beneath circular and rounded buttons; all replaced by button-drawn soft highlights, elevation shadows removed
+修复：特长视频与合集加载慢、播放中断的问题，可见列表预取详情、起播缓冲下调、提前解析下一首	Fixed: slow loading and playback interruptions on very long videos and collections — details prefetched for visible rows, lower start buffer, next track resolved early
+新增：液态玻璃（Liquid Glass）视觉，卡片、搜索栏、底部导航与播放页全部重做，带高光描边与磨砂层次	New: Liquid Glass visual language — cards, search bar, bottom navigation and player page rebuilt with highlight strokes and frosted layers
+新增：设置页（底部导航第三项），含主题颜色、文件保存位置、更新日志、检测更新	New: Settings page (third bottom tab) with theme color, save location, changelog and update check
+新增：主题颜色可切换「跟随系统 / 浅色 / 深色」，浅色为全新亮色配色	New: theme color switchable between System / Light / Dark, with a brand-new light palette
+新增：文件保存位置可选任意文件夹（SAF），默认仍是系统音乐库 Music/AbuMusic	New: save location can be any folder (SAF); default remains the system music library Music/AbuMusic
+新增：GitHub 更新渠道，检测到新版本可直接跳转下载	New: GitHub update channel — jump straight to the download when a new version is found
+优化：播放页封面背景虚化、列表点按反馈、标题与副标题层级更清晰	Improved: blurred cover backdrop on the player, tap feedback in lists, clearer title/subtitle hierarchy
+优化：下载中/已完成卡片、下载弹窗的玻璃质感与进度条配色统一	Improved: unified glass styling and progress colors for downloading/completed cards and the download sheet
+首个正式版：B 站搜索、列表播放、M4A 直取 / MP3 320K / FLAC 下载	First stable release: Bilibili search, list playback, M4A direct / MP3 320K / FLAC downloads
+内置 FFmpeg 转码，全程不跳转任何外部 App	Built-in FFmpeg transcoding — never leaves the app to any external converter
+本地音乐离线播放、分享、删除，支持深色界面	Offline playback, sharing and deletion of local music; supports dark UI
+Music / AbuMusic（系统音乐库）	Music / AbuMusic (System music library)
+保存在 Music / AbuMusic（系统音乐库）	Saved to Music / AbuMusic (System music library)
 下载音频流	Downloading audio stream
 下载视频流	Downloading video stream
 下载视频流（回退）	Downloading video stream (fallback)
@@ -228,5 +264,3 @@ FLAC 无损	FLAC Lossless
 已切换为顺序播放	Switched to play in order
 后台播放已开启	Background play on
 后台播放已关闭	Background play off
-Music / AbuMusic（系统音乐库）	Music / AbuMusic (System music library)
-保存在 Music / AbuMusic（系统音乐库）	Saved to Music / AbuMusic (System music library)
