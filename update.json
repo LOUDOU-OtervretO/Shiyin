@@ -1,6 +1,6 @@
 {
-  "version": "1.0.5",
-  "notes": "1.0.5：底部导航升级为实时着色器 Liquid Glass 液态玻璃（SDF 距离场与平滑并集、法线折射背景与轻微红蓝色散、随设备姿态变化的镜面高光、长按弹性放大与拖动液体融合）；移除设置页底部导航上方的淡黑渐隐遮罩；播放页返回键移至屏幕左上角；横屏播放页下载 / 分享按钮移至下一首右侧并改为圆形渐变按钮。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.5",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.5/AbuMusic-1.0.5.apk"
+  "version": "1.0.6",
+  "notes": "1.0.6：底部导航重做为纯 Canvas 绘制的液态玻璃胶囊 —— 去掉实时着色器与背景采样，底色为 10% 透视的乳白玻璃，不再出现错乱重影；移除液体融合，长按或滑动时滑块弹性放大并溢出导航栏一圈，松手回弹；外观参考 iOS 26 / 酷安设计。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.6",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.6/AbuMusic-1.0.6.apk"
 }

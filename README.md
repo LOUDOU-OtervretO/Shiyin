@@ -7,7 +7,7 @@
 - 语言：Java + Android Views（不依赖 Kotlin / Compose）
 - 播放器：AndroidX Media3 ExoPlayer
 - 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC / PCM 编码器），全程在 App 内完成
-- 版本：1.0.5（versionCode 6），minSdk 26 / targetSdk 35
+- 版本：1.0.6（versionCode 7），minSdk 26 / targetSdk 35
 - 开源作者：LOUDOU-OtervretO
 - 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
@@ -36,7 +36,7 @@
 
 1.0.4 起底部导航固定为「宽 260dp、居中悬浮」的胶囊，单格按钮固定 1.5 : 1 宽高比，平板上不再随屏幕宽度拉伸；播放页横屏采用左右分栏（左唱片 / 封面，右信息与控件）。应用图标为白底五线谱徽章 Q 版角色图标。
 
-1.0.5 起底部导航升级为**实时着色器 Liquid Glass**：GLES 逐帧计算 SDF 距离场与 Smooth Union 液体融合、法线驱动的镜面高光与背景折射、轻微红蓝色散；支持长按弹性放大、拖动液体吸附与松手回弹。播放页返回键固定在左上角，横屏下载 / 分享按钮收为下一首右侧的圆形渐变按钮。
+1.0.6 起底部导航改为**纯 Canvas 绘制的液态玻璃胶囊**：取消实时着色器与背景采样，胶囊底色为 10% 透视的乳白玻璃（顶部柔和高光、纤细亮边、轻阴影），外观参考 iOS 26 / 酷安；选中滑块待机只保留纤细边框，长按或滑动时弹性放大并溢出导航栏一圈，松手回弹吸附。播放页返回键固定在左上角，横屏下载 / 分享按钮收为下一首右侧的圆形渐变按钮。
 
 ## 构建
 

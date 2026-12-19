@@ -23,6 +23,11 @@ public final class Changelog {
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     static {
+        ENTRIES.add(new Entry("1.0.6", "2026-12-19", new String[]{
+                "优化：底部导航改为纯 Canvas 绘制的液态玻璃胶囊，去掉实时着色器与背景采样，胶囊底色为 10% 透视的乳白玻璃，不再出现错乱重影与折射",
+                "优化：移除液体融合，长按或滑动时选中滑块都会弹性放大并溢出导航栏一圈，松手回弹吸附后恢复纤细边框待机",
+                "优化：底部导航外观参考 iOS 26 / 酷安设计 —— 柔和顶部高光、纤细亮边、轻阴影与干净图标排版，深浅主题自适应"
+        }));
         ENTRIES.add(new Entry("1.0.5", "2026-12-19", new String[]{
                 "优化：底部导航改用实时着色器 Liquid Glass 玻璃，SDF 距离场与平滑并集实时计算轮廓、法线与高光",
                 "新增：长按导航滑块以触摸点为中心弹性放大，拖动时跟随手指并在靠近胶囊边缘时与导航液体融合，松手回弹吸附后光场缓慢退场",

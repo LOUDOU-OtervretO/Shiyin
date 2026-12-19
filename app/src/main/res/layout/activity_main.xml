@@ -1303,7 +1303,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="当前版本 1.0.5"
+                                android:text="当前版本 1.0.6"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1368,7 +1368,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="1.0.5 实时着色器液态玻璃导航"
+                                android:text="1.0.6 纯 Canvas 液态玻璃导航"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1520,7 +1520,7 @@
                     android:layout_marginTop="22dp"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="阿布音乐库 1.0.5 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
+                    android:text="阿布音乐库 1.0.6 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>

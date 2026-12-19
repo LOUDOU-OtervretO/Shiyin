@@ -3,32 +3,21 @@ package com.shiyin.audio.ui;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
-import android.graphics.Bitmap;
-import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
-import android.graphics.PorterDuff;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
 import android.os.SystemClock;
-import android.text.TextUtils;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.Choreographer;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
-import android.view.TextureView;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -38,64 +27,56 @@ import androidx.core.graphics.ColorUtils;
 
 import com.shiyin.audio.R;
 
-import java.util.Random;
-
 /**
- * 1.0.5 iOS-style Liquid Glass bottom navigation, rendered by a real-time shader.
+ * 1.0.6 iOS 26 / Coolapk style Liquid Glass bottom navigation, drawn with Canvas only.
  *
- * <p>The glass pill and its slider are signed distance fields on the GPU. While pressed the two
- * fields melt together with a smooth union, normals come from the live distance gradient, and the
- * page behind the bar is sampled with a normal-driven refraction offset plus a faint R/B spectral
- * fringe. Idle keeps only a hairline rim and a clear interior with no glow; pressing forms a soft
- * light pool; a long press elastically swells the slider around the finger; dragging carries it
- * with damped motion that fuses with the pill edge near the ends; releasing springs it back and
- * lets every deformation, refraction, dispersion and highlight decay together.</p>
- *
- * <p>If EGL/GLES is unavailable the view falls back to the original Canvas glass drawing.</p>
+ * <p>The capsule is a clean milky glass plate at 90% opacity (10% see-through) with a soft top
+ * gloss, a crisp hairline edge and a subtle contact shadow. The page behind is never captured or
+ * rendered into the bar. The selected-tab slider is a single glass pill: at rest it shows only a
+ * thin light outline; on a long press or while dragging it elastically scales up so that it
+ * visibly overflows the capsule, follows the finger with damping, then springs back onto the
+ * target tab and settles to rest. There is no liquid fusion and no real-time shader pass.</p>
  */
-public class LiquidNavView extends ViewGroup implements SensorEventListener {
+public class LiquidNavView extends ViewGroup {
     public interface OnTabSelectedListener {
         void onTabSelected(int index);
     }
 
-    private static final String TAG = "LiquidNavView";
-
     private static final float SPRING_STIFFNESS = 520f;
     private static final float SPRING_DAMPING = 30f;
     private static final float OVERSHOOT_DAMPING = 0.32f;
-    /** Elastic swell that happens while the finger rests on the slider. */
+    /** Elastic swell when long-pressing or sliding; bounces a little above 1. */
     private static final float SCALE_STIFFNESS = 300f;
     private static final float SCALE_DAMPING = 15.5f;
+    /** 1.0 -> 1.42 at swell=1 (~9dp overflow), ~1.52 at the bounce peak. */
+    private static final float SCALE_GROW = 0.42f;
     private static final long LONG_PRESS_MS = 210L;
     private static final float OUTER_PAD_DP = 16f;
 
     private final Context context;
     private final float touchSlop;
 
-    // ---- GL renderer ------------------------------------------------------
-    private TextureView glassView;
-    private LiquidNavGlassRenderer renderer;
-    private volatile boolean glActive = false;
-
-    // ---- Canvas fallback paints ------------------------------------------
-    private final Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // Canvas paints
+    private final Paint bodyFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bodyGloss = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bodySheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bodyShade = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bodyHairline = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bodyRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sliderIdleStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint sliderFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sliderStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint glossPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint grainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint innerShadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint hairlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint sliderShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private Bitmap grainBitmap;
-    private BitmapShader grainShader;
+    private final Paint sliderGloss = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderShade = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sliderRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int idleStrokeBaseAlpha;
+
     private final RectF bodyRect = new RectF();
     private final RectF sliderRect = new RectF();
-    private final RectF innerRect = new RectF();
+    private final RectF tempRect = new RectF();
 
-    // ---- geometry ---------------------------------------------------------
+    // Geometry
     private float outerPad = 42f;
     private float density = 2.625f;
 
@@ -109,30 +90,21 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     private float targetLeft = 0f;
     private float springVelocity = 0f;
     private float pressAlpha = 0f;
-    private float stretch = 0f;
     private float pointerX = 0f;
     private float pointerY = 0f;
 
-    // long-press elastic swell
+    // Elastic swell (long press + drag)
     private float swell = 0f;
     private float swellVelocity = 0f;
     private float swellTarget = 0f;
     private long downTimeMs = 0L;
-    private boolean longPressTriggered = false;
+    private boolean swellFired = false;
 
-    // visual slider rect computed for both the shader and the Canvas fallback
+    // Slider rect computed every frame, in view pixels
     private float visCx = 0f;
     private float visCy = 0f;
     private float visHalfW = 1f;
     private float visHalfH = 1f;
-
-    // virtual light (device tilt via accelerometer, smoothed)
-    private float tiltTargetX = 0f;
-    private float tiltTargetY = 0f;
-    private float tiltX = 0f;
-    private float tiltY = 0f;
-    private SensorManager sensorManager;
-    private boolean sensorRegistered = false;
 
     private boolean dragging = false;
     private boolean moved = false;
@@ -141,26 +113,11 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     private float grabOffset = 0f;
     private float lastFrameNanos = 0f;
 
-    // backdrop capture
-    private final Bitmap[] capturePool = new Bitmap[2];
-    private int captureIndex = 0;
-    private boolean captureScheduled = false;
-    private long lastCaptureMs = 0L;
-    private boolean firstCaptureDone = false;
-
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback frameCallback = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long nanos) {
             step(nanos);
-        }
-    };
-
-    private final Runnable captureRunnable = new Runnable() {
-        @Override
-        public void run() {
-            captureScheduled = false;
-            captureBackdropNow();
         }
     };
 
@@ -177,39 +134,26 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
         density = getResources().getDisplayMetrics().density;
         outerPad = OUTER_PAD_DP * density;
 
-        bodyPaint.setStyle(Paint.Style.FILL);
-        bodyPaint.setShadowLayer(9f * density, 0f, 3f * density, 0x2E000000);
-        rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(1f * density);
-        sliderIdleStroke.setStyle(Paint.Style.STROKE);
-        sliderIdleStroke.setStrokeWidth(1f * density);
-        sliderIdleStroke.setColor(ContextCompat.getColor(context, R.color.nav_slider_idle));
-        sliderFill.setStyle(Paint.Style.FILL);
-        sliderStroke.setStyle(Paint.Style.STROKE);
-        sliderStroke.setStrokeWidth(1f * density);
-        glossPaint.setStyle(Paint.Style.STROKE);
-        glossPaint.setStrokeWidth(1f * density);
-        sliderShadowPaint.setStyle(Paint.Style.FILL);
+        bodyFill.setStyle(Paint.Style.FILL);
+        bodyGloss.setStyle(Paint.Style.FILL);
+        bodySheen.setStyle(Paint.Style.FILL);
+        bodyShade.setStyle(Paint.Style.FILL);
+        bodyHairline.setStyle(Paint.Style.STROKE);
+        bodyHairline.setStrokeWidth(1f * density);
+        bodyRim.setStyle(Paint.Style.STROKE);
+        bodyRim.setStrokeWidth(1.15f * density);
+        shadowPaint.setStyle(Paint.Style.FILL);
 
-        // The real-time glass layer sits under every tab child (index 0).
-        renderer = new LiquidNavGlassRenderer(new LiquidNavGlassRenderer.Callback() {
-            @Override
-            public void onGlActiveChanged(final boolean active) {
-                post(new Runnable() {
-                    @Override
-                    public void run() {
-                        glActive = active;
-                        pushRenderState();
-                        invalidate();
-                        if (active) requestBackdropRefresh(true);
-                    }
-                });
-            }
-        });
-        glassView = new TextureView(context);
-        glassView.setOpaque(false);
-        glassView.setSurfaceTextureListener(renderer);
-        addView(glassView, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        sliderIdleStroke.setStyle(Paint.Style.STROKE);
+        sliderIdleStroke.setStrokeWidth(1.1f * density);
+        sliderIdleStroke.setColor(ContextCompat.getColor(context, R.color.nav_slider_idle));
+        idleStrokeBaseAlpha = Color.alpha(sliderIdleStroke.getColor());
+        sliderGlow.setStyle(Paint.Style.FILL);
+        sliderFill.setStyle(Paint.Style.FILL);
+        sliderGloss.setStyle(Paint.Style.FILL);
+        sliderShade.setStyle(Paint.Style.FILL);
+        sliderRim.setStyle(Paint.Style.STROKE);
+        sliderRim.setStrokeWidth(1.4f * density);
     }
 
     public void setOnTabSelectedListener(OnTabSelectedListener l) {
@@ -226,6 +170,7 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
             sliderLeft = targetLeft;
             springVelocity = 0f;
         }
+        updateSliderGeometry();
         invalidate();
         startFrame();
     }
@@ -235,15 +180,15 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     }
 
     // ---------------------------------------------------------------------
-    // Child helpers: index 0 is the TextureView glass layer
+    // Children
     // ---------------------------------------------------------------------
 
     private int tabCount() {
-        return Math.max(0, getChildCount() - (glassView != null ? 1 : 0));
+        return getChildCount();
     }
 
     private View tabAt(int i) {
-        return getChildAt(i + (glassView != null ? 1 : 0));
+        return getChildAt(i);
     }
 
     private float contentLeft() {
@@ -257,7 +202,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     @Override
     public void onViewAdded(View child) {
         super.onViewAdded(child);
-        if (child == glassView) return;
         // Tabs never take clicks themselves; the container handles the whole gesture.
         child.setClickable(false);
         child.setFocusable(false);
@@ -277,10 +221,8 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
         int heightSize = MeasureSpec.getSize(heightMeasureSpec);
         int height = heightMode == MeasureSpec.UNSPECIFIED ? Math.round(96f * density) : heightSize;
         int n = tabCount();
-        // 1.0.4/1.0.5: every tab cell is a fixed 1.5 : 1 (width : height) rectangle so the bar
-        // keeps the same proportions and stays centred on phones and tablets alike.
-        // 1.0.5: the view adds a transparent OUTER_PAD_DP border on every side for the realtime
-        // shader's contact shadow and liquid fusion; the glass body itself is 64dp tall.
+        // Every tab cell keeps a fixed 1.5 : 1 (width : height) ratio and stays centred on
+        // phones and tablets alike. OUTER_PAD_DP leaves room for the swelling slider and shadow.
         int outer = Math.round(outerPad);
         int bodyHeight = Math.max(1, height - outer * 2);
         int childHeight = Math.max(1, bodyHeight - getPaddingTop() - getPaddingBottom());
@@ -303,10 +245,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
             child.measure(MeasureSpec.makeMeasureSpec(cellPx, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
         }
-        if (glassView != null) {
-            glassView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
-        }
         setMeasuredDimension(width, height);
     }
 
@@ -314,7 +252,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         int w = r - l;
         int h = b - t;
-        if (glassView != null) glassView.layout(0, 0, w, h);
         int n = tabCount();
         int top = Math.round(outerPad) + getPaddingTop();
         int left = Math.round(outerPad) + getPaddingLeft();
@@ -326,9 +263,14 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
             child.layout(left, top, left + cell, top + childHeight);
             left += cell;
         }
-        if (changed || !firstCaptureDone) {
-            pushRenderState();
-            requestBackdropRefresh(firstCaptureDone);
+        if (changed) {
+            cellWidth = cellWidth();
+            targetLeft = contentLeft() + selected * cellWidth;
+            if (!dragging && Math.abs(sliderLeft - targetLeft) > 0.5f) {
+                sliderLeft = targetLeft;
+                springVelocity = 0f;
+            }
+            updateSliderGeometry();
         }
     }
 
@@ -347,59 +289,8 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
         cellWidth = cellWidth();
         targetLeft = contentLeft() + selected * cellWidth;
         sliderLeft = targetLeft;
-        pushRenderState();
-        requestBackdropRefresh(true);
-    }
-
-    // ---------------------------------------------------------------------
-    // Backdrop capture: draws the sibling views that sit behind the nav
-    // ---------------------------------------------------------------------
-
-    /** Ask for a fresh capture of the page behind the nav (throttled unless immediate). */
-    public void requestBackdropRefresh() {
-        requestBackdropRefresh(false);
-    }
-
-    public void requestBackdropRefresh(boolean immediate) {
-        if (captureScheduled || getWidth() <= 0 || getHeight() <= 0) return;
-        long now = SystemClock.uptimeMillis();
-        long delay = immediate ? 0L : Math.max(0L, 220L - (now - lastCaptureMs));
-        captureScheduled = true;
-        postDelayed(captureRunnable, delay);
-    }
-
-    private void captureBackdropNow() {
-        ViewParent vp = getParent();
-        if (!(vp instanceof ViewGroup)) return;
-        int w = getWidth();
-        int h = getHeight();
-        if (w <= 0 || h <= 0 || getVisibility() != VISIBLE) return;
-        int pad = Math.round(outerPad);
-        int bw = w + pad * 2;
-        int bh = h + pad * 2;
-        try {
-            Bitmap bmp = capturePool[captureIndex];
-            if (bmp == null || bmp.isRecycled() || bmp.getWidth() != bw || bmp.getHeight() != bh) {
-                bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                capturePool[captureIndex] = bmp;
-            }
-            captureIndex ^= 1;
-            Canvas c = new Canvas(bmp);
-            c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
-            // bitmap pixel = parent coordinate - nav left/top + pad
-            c.translate(pad - getLeft(), pad - getTop());
-            ViewGroup parent = (ViewGroup) vp;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View ch = parent.getChildAt(i);
-                if (ch == this || ch.getVisibility() != VISIBLE) continue;
-                ch.draw(c);
-            }
-            lastCaptureMs = SystemClock.uptimeMillis();
-            firstCaptureDone = true;
-            renderer.setBackdrop(bmp, pad);
-        } catch (Throwable t) {
-            Log.w(TAG, "backdrop capture failed", t);
-        }
+        springVelocity = 0f;
+        updateSliderGeometry();
     }
 
     // ---------------------------------------------------------------------
@@ -419,7 +310,8 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                 if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                 dragging = true;
                 moved = false;
-                longPressTriggered = false;
+                swellFired = false;
+                swellTarget = 0f;
                 downTimeMs = SystemClock.uptimeMillis();
                 downX = event.getX();
                 pointerX = downX;
@@ -434,11 +326,12 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                 float x = event.getX();
                 pointerX = Math.max(contentLeft(), Math.min(contentRight(), x));
                 pointerY = event.getY();
-                if (!moved && Math.abs(x - downX) > touchSlop) moved = true;
+                if (!moved && Math.abs(x - downX) > touchSlop) {
+                    moved = true;
+                    // Sliding also makes the slider elastically swell, just like a long press.
+                    swellTarget = 1f;
+                }
                 if (moved) {
-                    // Moving before the long press fires cancels the swell; once it has fired the
-                    // swelled slider rides with the finger until release.
-                    if (!longPressTriggered) swellTarget = 0f;
                     float rawCenter = x - grabOffset;
                     float minCenter = contentLeft() + cellWidth / 2f;
                     float maxCenter = contentRight() - cellWidth / 2f;
@@ -448,7 +341,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                     float prevCenter = sliderLeft + cellWidth / 2f;
                     springVelocity = (nextCenter - prevCenter) * 18f;
                     sliderLeft = nextCenter - cellWidth / 2f;
-                    stretch = Math.min(0.14f, Math.abs(x - downX) / (getWidth() * 7f));
                     int idx = indexForCenter(rawCenter);
                     if (idx != hovered) {
                         hovered = idx;
@@ -462,7 +354,7 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                 if (!dragging) return false;
                 dragging = false;
                 swellTarget = 0f;
-                longPressTriggered = false;
+                swellFired = false;
                 int released;
                 if (event.getActionMasked() != MotionEvent.ACTION_UP) {
                     released = selected;
@@ -496,7 +388,7 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     }
 
     // ---------------------------------------------------------------------
-    // Frame loop: spring, light field, elastic swell
+    // Frame loop: spring + elastic swell only (no shader, no backdrop sampling)
     // ---------------------------------------------------------------------
 
     private void startFrame() {
@@ -507,16 +399,15 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
     }
 
     private void step(long nanos) {
-        frameRunning = false;
         float dtReal = lastFrameNanos == 0L ? 1f / 60f : (nanos - lastFrameNanos) / 1_000_000_000f;
         lastFrameNanos = nanos;
         float realDt = Math.max(1f / 240f, Math.min(0.1f, dtReal));
         float dt = Math.max(1f / 240f, Math.min(0.05f, dtReal));
 
-        // Long press on the slider: it swells elastically around the finger.
-        if (dragging && !moved && !longPressTriggered
+        // Long press without moving also swells the slider.
+        if (dragging && !moved && !swellFired
                 && SystemClock.uptimeMillis() - downTimeMs >= LONG_PRESS_MS) {
-            longPressTriggered = true;
+            swellFired = true;
             swellTarget = 1f;
             try {
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -536,7 +427,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                 sliderLeft = targetLeft;
                 springVelocity = 0f;
             }
-            stretch += (0f - stretch) * Math.min(1f, dt * 10f);
         }
 
         boolean swellActive = false;
@@ -546,11 +436,11 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
             swellVelocity += acc * dt;
             swell += swellVelocity * dt;
             // Clamp runaway overshoot; a little bounce above 1 is welcome.
-            if (swell > 1.35f) {
-                swell = 1.35f;
+            if (swell > 1.25f) {
+                swell = 1.25f;
                 swellVelocity = 0f;
-            } else if (swell < -0.25f) {
-                swell = -0.25f;
+            } else if (swell < -0.15f) {
+                swell = -0.15f;
                 swellVelocity = 0f;
             }
             swellActive = true;
@@ -559,10 +449,6 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
             swellVelocity = 0f;
         }
 
-        // Smooth device-tilt light
-        tiltX += (tiltTargetX - tiltX) * Math.min(1f, dt * 8f);
-        tiltY += (tiltTargetY - tiltY) * Math.min(1f, dt * 8f);
-
         boolean settled = !dragging && !springActive;
         float alphaTarget = (dragging || !settled) ? 1f : 0f;
         float rate = alphaTarget > pressAlpha ? 12f : 3.2f; // form quickly, fade slowly
@@ -570,131 +456,51 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
         if (Math.abs(pressAlpha - alphaTarget) < 0.004f) pressAlpha = alphaTarget;
 
         boolean more = springActive || dragging || pressAlpha != alphaTarget || swellActive;
-        pushRenderState();
-        renderer.state.continuous = more;
-        renderer.requestRender();
+        updateSliderGeometry();
         invalidate();
-        if (more) startFrame();
+        if (more) {
+            choreographer.postFrameCallback(frameCallback);
+        } else {
+            frameRunning = false;
+            lastFrameNanos = 0L;
+        }
     }
 
     // ---------------------------------------------------------------------
-    // Render state
+    // Slider geometry
     // ---------------------------------------------------------------------
 
-    private void pushRenderState() {
-        if (renderer == null) return;
+    private void updateSliderGeometry() {
         int w = getWidth();
         int h = getHeight();
         if (w <= 0 || h <= 0) return;
-        float d = density;
-        float bodyL = outerPad;
         float bodyT = outerPad;
-        float bodyR = w - outerPad;
         float bodyB = h - outerPad;
         float cy0 = (bodyT + bodyB) / 2f;
         float cell = cellWidth();
-        float baseHalfH = (bodyB - bodyT) / 2f - 3f * d;
-        float baseHalfW = cell / 2f - 2.5f * d;
-
-        // Elastic swell scales the slider around the touch point.
-        float grow = 1f + 0.16f * swell;
-        float growC = 1f + 0.10f * swell;
+        float bodyHalfH = (bodyB - bodyT) / 2f;
+        float grow = 1f + SCALE_GROW * swell;
+        float baseHalfH = bodyHalfH - 3f * density;
+        float baseHalfW = cell / 2f - 2.5f * density;
         float cx0 = sliderLeft + cell / 2f;
-        float cx = pointerX + (cx0 - pointerX) * growC;
-        float cy = cy0 + (pointerY - cy0) * 0.08f * swell;
-        float halfW = baseHalfW * grow + stretch * cell;
-        float halfH = baseHalfH * grow;
-
-        visCx = cx;
-        visCy = cy;
-        visHalfW = halfW;
-        visHalfH = halfH;
-
-        // Liquid adhesion: the union radius grows as the slider nears the pill edge or swells.
-        float gap = Math.min(Math.min(cx - halfW - bodyL, bodyR - (cx + halfW)),
-                Math.min(cy - halfH - bodyT, bodyB - (cy + halfH)));
-        float prox = 1f - Math.max(0f, Math.min(1f, gap / (9f * d)));
-        float fuseK = pressAlpha * (1.2f * d + 3.0f * d * prox)
-                + Math.max(0f, swell) * 5.0f * d * (0.5f + 1.0f * prox);
-        if (fuseK < 0.05f * d) fuseK = 0f;
-
-        LiquidNavGlassRenderer.State s = renderer.state;
-        s.width = w;
-        s.height = h;
-        s.bodyCx = (bodyL + bodyR) / 2f;
-        s.bodyCy = cy0;
-        s.bodyHalfW = (bodyR - bodyL) / 2f;
-        s.bodyHalfH = (bodyB - bodyT) / 2f;
-        s.bodyR = s.bodyHalfH;
-        s.sliderCx = cx;
-        s.sliderCy = cy;
-        s.sliderHalfW = halfW;
-        s.sliderHalfH = halfH;
-        s.sliderR = Math.min(halfW, halfH);
-        s.press = pressAlpha;
-        s.scale = swell;
-        s.fuseK = fuseK;
-        s.touchX = pointerX;
-        s.touchY = pointerY;
-        s.lightX = tiltX;
-        s.lightY = tiltY;
-        s.night = isNight() ? 1f : 0f;
-        s.density = d;
+        // Swelling is centred on the touch point; as swell returns to 0 this collapses to cx0.
+        float growC = 1f + 0.08f * Math.max(0f, swell);
+        visCx = pointerX + (cx0 - pointerX) * growC;
+        visCy = cy0 + (pointerY - cy0) * 0.08f * Math.max(0f, swell);
+        visHalfW = baseHalfW * grow;
+        visHalfH = baseHalfH * grow;
     }
-
-    // ---------------------------------------------------------------------
-    // Sensor: virtual light follows device attitude
-    // ---------------------------------------------------------------------
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        try {
-            sensorManager = (SensorManager) context.getSystemService(Context.SENSOR_SERVICE);
-            if (sensorManager != null) {
-                Sensor accel = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-                if (accel != null) {
-                    sensorManager.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI);
-                    sensorRegistered = true;
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        if (sensorRegistered && sensorManager != null) {
-            try {
-                sensorManager.unregisterListener(this);
-            } catch (Throwable ignored) {
-            }
-            sensorRegistered = false;
-        }
-        if (renderer != null) renderer.shutdown();
-        super.onDetachedFromWindow();
-    }
-
-    @Override
-    public void onSensorChanged(SensorEvent event) {
-        if (event.sensor == null || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
-        float ax = event.values[0] / 9.81f;
-        float ay = event.values[1] / 9.81f;
-        tiltTargetX = Math.max(-1f, Math.min(1f, ax));
-        tiltTargetY = Math.max(-1f, Math.min(1f, ay));
-        if (pressAlpha > 0.01f || swell > 0.01f) startFrame();
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) {
-    }
-
-    // ---------------------------------------------------------------------
-    // Canvas fallback drawing (used only when the GL layer is not active)
-    // ---------------------------------------------------------------------
 
     private static int withAlpha(int color, float factor) {
         return ColorUtils.setAlphaComponent(color, Math.max(0, Math.min(255, Math.round(Color.alpha(color) * factor))));
+    }
+
+    private static int alphaWhite(float alpha) {
+        return Color.argb(Math.max(0, Math.min(255, Math.round(alpha * 255f))), 255, 255, 255);
+    }
+
+    private static int alphaBlack(float alpha) {
+        return Color.argb(Math.max(0, Math.min(255, Math.round(alpha * 255f))), 0, 0, 0);
     }
 
     private boolean isNight() {
@@ -702,34 +508,13 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
-    /** Fine frost grain tiled inside the plate; deterministic so it never flickers between frames. */
-    private Bitmap grain() {
-        if (grainBitmap != null) return grainBitmap;
-        int size = 96;
-        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-        int[] px = new int[size * size];
-        Random rnd = new Random(0x5EED5EEDL);
-        for (int i = 0; i < px.length; i++) {
-            int v = rnd.nextInt(256);
-            int a = 2 + (Math.abs(v - 128) >> 3);
-            px[i] = (v > 127 ? 0x00FFFFFF : 0x00000000) | (a << 24);
-        }
-        bmp.setPixels(px, 0, size, 0, 0, size, size);
-        grainBitmap = bmp;
-        return bmp;
-    }
-
-    private BitmapShader grainShader() {
-        if (grainShader == null) {
-            grainShader = new BitmapShader(grain(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
-        }
-        return grainShader;
-    }
+    // ---------------------------------------------------------------------
+    // Canvas drawing
+    // ---------------------------------------------------------------------
 
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        if (glActive) return;
         float d = density;
         float w = getWidth();
         float h = getHeight();
@@ -741,116 +526,137 @@ public class LiquidNavView extends ViewGroup implements SensorEventListener {
         boolean night = isNight();
         bodyRect.set(bodyL, bodyT, bodyR, bodyB);
 
-        bodyPaint.setColor(ContextCompat.getColor(context, R.color.nav_fill));
-        canvas.drawRoundRect(bodyRect, radius, radius, bodyPaint);
+        // ---- soft contact shadow (layered, nothing sampled from behind) ----
+        float shadowSpread = 7f * d;
+        int shadowLayers = 6;
+        for (int i = shadowLayers; i >= 1; i--) {
+            float grow = shadowSpread * i / shadowLayers;
+            float a = (night ? 0.075f : 0.045f) * (1.15f - (i - 1) / (float) shadowLayers);
+            shadowPaint.setColor(alphaBlack(a));
+            tempRect.set(bodyL - grow * 0.35f, bodyT + 3f * d,
+                    bodyR + grow * 0.35f, bodyB + 3f * d + grow);
+            canvas.drawRoundRect(tempRect, radius + grow * 0.5f, radius + grow * 0.5f, shadowPaint);
+        }
 
-        grainPaint.setShader(grainShader());
-        grainPaint.setAlpha(night ? 110 : 150);
-        canvas.drawRoundRect(bodyRect, radius, radius, grainPaint);
-        grainPaint.setAlpha(255);
-        grainPaint.setShader(null);
+        // ---- milky glass capsule: 90% opaque (10% see-through), no page content drawn ----
+        bodyFill.setColor(ContextCompat.getColor(context, R.color.nav_fill));
+        canvas.drawRoundRect(bodyRect, radius, radius, bodyFill);
 
-        glossPaint.setStyle(Paint.Style.FILL);
-        glossPaint.setShader(new LinearGradient(0f, bodyT, 0f, bodyB,
+        // vertical gloss: bright top, clear middle
+        bodyGloss.setShader(new LinearGradient(0f, bodyT, 0f, bodyB,
                 new int[]{
-                        withAlpha(Color.WHITE, night ? 0.08f : 0.60f),
-                        withAlpha(Color.WHITE, 0f),
-                        withAlpha(Color.BLACK, night ? 0f : 0.03f)
-                }, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(bodyRect, radius, radius, glossPaint);
-        glossPaint.setShader(null);
+                        alphaWhite(night ? 0.11f : 0.58f),
+                        alphaWhite(night ? 0.025f : 0.16f),
+                        alphaWhite(0f)
+                }, new float[]{0f, 0.42f, 0.78f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, bodyGloss);
+        bodyGloss.setShader(null);
 
-        sheenPaint.setShader(new RadialGradient(bodyL + (bodyR - bodyL) * 0.26f, bodyT - (bodyB - bodyT) * 0.18f,
+        // top-left sheen
+        bodySheen.setShader(new RadialGradient(
+                bodyL + (bodyR - bodyL) * 0.22f, bodyT + (bodyB - bodyT) * 0.02f,
                 (bodyR - bodyL) * 0.55f,
-                new int[]{
-                        withAlpha(Color.WHITE, night ? 0.15f : 0.62f),
-                        withAlpha(Color.WHITE, 0f)
-                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(bodyRect, radius, radius, sheenPaint);
-        sheenPaint.setShader(null);
+                new int[]{alphaWhite(night ? 0.12f : 0.46f), alphaWhite(0f)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, bodySheen);
+        bodySheen.setShader(null);
 
-        innerShadePaint.setShader(new LinearGradient(0f, bodyB - 22f * d, 0f, bodyB,
-                new int[]{
-                        withAlpha(Color.BLACK, 0f),
-                        withAlpha(Color.BLACK, night ? 0.28f : 0.06f)
-                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(bodyRect, radius, radius, innerShadePaint);
-        innerShadePaint.setShader(null);
+        // faint inner shade along the bottom edge
+        bodyShade.setShader(new LinearGradient(0f, bodyB - 18f * d, 0f, bodyB,
+                new int[]{alphaBlack(0f), alphaBlack(night ? 0.22f : 0.045f)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(bodyRect, radius, radius, bodyShade);
+        bodyShade.setShader(null);
 
-        hairlinePaint.setStyle(Paint.Style.STROKE);
-        hairlinePaint.setStrokeWidth(1f * d);
-        hairlinePaint.setColor(ContextCompat.getColor(context, R.color.glass_hairline));
+        // outer hairline for crisp separation on bright backgrounds
+        bodyHairline.setColor(ContextCompat.getColor(context, R.color.glass_hairline));
         float in = 0.5f * d;
-        innerRect.set(bodyRect.left + in, bodyRect.top + in, bodyRect.right - in, bodyRect.bottom - in);
-        canvas.drawRoundRect(innerRect, radius - in, radius - in, hairlinePaint);
+        tempRect.set(bodyRect.left + in, bodyRect.top + in, bodyRect.right - in, bodyRect.bottom - in);
+        canvas.drawRoundRect(tempRect, radius - in, radius - in, bodyHairline);
 
-        rimPaint.setShader(new LinearGradient(bodyL, bodyT, bodyR, bodyB,
+        // bright glass rim
+        int accent = ContextCompat.getColor(context, R.color.accent);
+        int violet = ContextCompat.getColor(context, R.color.accent_violet);
+        bodyRim.setShader(new LinearGradient(bodyL, bodyT, bodyR, bodyB,
                 new int[]{
-                        withAlpha(ContextCompat.getColor(context, R.color.glass_highlight), night ? 1.0f : 0.85f),
-                        withAlpha(ContextCompat.getColor(context, R.color.glass_stroke), night ? 0.6f : 0.5f),
-                        withAlpha(ContextCompat.getColor(context, R.color.accent_violet), 0.28f)
-                },
-                new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        float in2 = 1.2f * d;
-        innerRect.set(bodyRect.left + in2, bodyRect.top + in2, bodyRect.right - in2, bodyRect.bottom - in2);
-        canvas.drawRoundRect(innerRect, radius - in2, radius - in2, rimPaint);
-        rimPaint.setShader(null);
+                        alphaWhite(night ? 0.42f : 0.95f),
+                        withAlpha(ContextCompat.getColor(context, R.color.glass_stroke), night ? 0.55f : 0.42f),
+                        withAlpha(accent, night ? 0.16f : 0.12f),
+                        withAlpha(violet, night ? 0.20f : 0.16f)
+                }, new float[]{0f, 0.42f, 0.80f, 1f}, Shader.TileMode.CLAMP));
+        float rimIn = 1.2f * d;
+        tempRect.set(bodyRect.left + rimIn, bodyRect.top + rimIn, bodyRect.right - rimIn, bodyRect.bottom - rimIn);
+        canvas.drawRoundRect(tempRect, radius - rimIn, radius - rimIn, bodyRim);
+        bodyRim.setShader(null);
 
-        drawSlider(canvas, d, night);
+        drawSlider(canvas, d, night, accent, violet);
     }
 
-    private void drawSlider(Canvas canvas, float d, boolean night) {
+    private void drawSlider(Canvas canvas, float d, boolean night, int accent, int violet) {
         float w = Math.max(1f, visHalfW * 2f);
         float h = Math.max(1f, visHalfH * 2f);
         sliderRect.set(visCx - w / 2f, visCy - h / 2f, visCx + w / 2f, visCy + h / 2f);
         float radius = Math.min(w, h) / 2f;
 
-        int idleAlpha = Math.round(255f * (1f - pressAlpha * 0.8f));
-        if (idleAlpha > 0) {
+        // Idle: only a thin light outline (plus nothing inside so the capsule stays clean).
+        float p = pressAlpha;
+        int idleAlpha = Math.round(idleStrokeBaseAlpha * (1f - p * 0.85f));
+        if (idleAlpha > 3) {
             sliderIdleStroke.setAlpha(idleAlpha);
             canvas.drawRoundRect(sliderRect, radius, radius, sliderIdleStroke);
-            sliderIdleStroke.setAlpha(255);
         }
-        if (pressAlpha <= 0.01f) return;
-        float p = pressAlpha;
-        int accent = ContextCompat.getColor(context, R.color.accent);
-        int violet = ContextCompat.getColor(context, R.color.accent_violet);
+        if (p <= 0.01f) return;
 
-        sliderShadowPaint.setColor(withAlpha(accent, 0.22f * p));
-        sliderShadowPaint.setShadowLayer(12f * d, 0f, 3f * d, withAlpha(accent, 0.5f * p));
-        canvas.drawRoundRect(sliderRect, radius, radius, sliderShadowPaint);
-        sliderShadowPaint.clearShadowLayer();
+        // Colored soft lift shadow around the enlarged pill, also spilling outside the capsule.
+        int glowLayers = 4;
+        float glowSpread = 6f * d;
+        for (int i = glowLayers; i >= 1; i--) {
+            float grow = glowSpread * i / glowLayers;
+            float a = 0.075f * p * (1f - (i - 1) / (float) glowLayers);
+            sliderGlow.setColor(withAlpha(accent, a));
+            tempRect.set(sliderRect.left - grow * 0.7f, sliderRect.top - grow * 0.45f + 2f * d,
+                    sliderRect.right + grow * 0.7f, sliderRect.bottom + grow * 0.85f + 2f * d);
+            canvas.drawRoundRect(tempRect, radius + grow * 0.7f, radius + grow * 0.7f, sliderGlow);
+        }
 
-        float lx = Math.max(sliderRect.left, Math.min(sliderRect.right, pointerX));
-        float lightRadius = Math.max(w * 0.8f, h * 1.3f);
-        sliderFill.setShader(new RadialGradient(lx, visCy, lightRadius,
+        // Milky glass body, tinted lightly by the accent colours.
+        sliderFill.setShader(new LinearGradient(sliderRect.left, sliderRect.top, sliderRect.right, sliderRect.bottom,
                 new int[]{
-                        withAlpha(accent, 0.34f * p),
-                        withAlpha(violet, 0.18f * p),
-                        withAlpha(violet, 0f)
-                }, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                        withAlpha(accent, 0.36f * p),
+                        alphaWhite((night ? 0.20f : 0.86f) * p),
+                        withAlpha(violet, 0.30f * p)
+                }, new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(sliderRect, radius, radius, sliderFill);
         sliderFill.setShader(null);
 
-        sliderStroke.setShader(new LinearGradient(sliderRect.left, sliderRect.top,
-                sliderRect.right, sliderRect.bottom,
-                new int[]{
-                        withAlpha(accent, 0.7f * p),
-                        withAlpha(Color.WHITE, 0.45f * p),
-                        withAlpha(violet, 0.7f * p)
-                }, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(sliderRect, radius, radius, sliderStroke);
-        sliderStroke.setShader(null);
+        // Top gloss
+        float glossBottom = sliderRect.top + h * 0.58f;
+        sliderGloss.setShader(new LinearGradient(0f, sliderRect.top, 0f, glossBottom,
+                new int[]{alphaWhite((night ? 0.22f : 0.62f) * p), alphaWhite(0f)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(sliderRect, radius, radius, sliderGloss);
+        sliderGloss.setShader(null);
 
-        innerRect.set(sliderRect.left + d, sliderRect.top + d, sliderRect.right - d, sliderRect.bottom - d);
-        glossPaint.setStyle(Paint.Style.FILL);
-        glossPaint.setShader(new LinearGradient(0f, sliderRect.top, 0f, sliderRect.top + h * 0.6f,
+        // Bottom inner shade
+        sliderShade.setShader(new LinearGradient(0f, sliderRect.bottom - h * 0.34f, 0f, sliderRect.bottom,
+                new int[]{alphaBlack(0f), alphaBlack((night ? 0.26f : 0.06f) * p)},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(sliderRect, radius, radius, sliderShade);
+        sliderShade.setShader(null);
+
+        // Bright glass rim
+        float rimIn = 0.7f * d;
+        tempRect.set(sliderRect.left + rimIn, sliderRect.top + rimIn,
+                sliderRect.right - rimIn, sliderRect.bottom - rimIn);
+        sliderRim.setShader(new LinearGradient(sliderRect.left, sliderRect.top, sliderRect.right, sliderRect.bottom,
                 new int[]{
-                        withAlpha(Color.WHITE, 0.36f * p),
-                        withAlpha(Color.WHITE, 0f)
-                }, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(innerRect, Math.max(1f, radius - d), Math.max(1f, radius - d), glossPaint);
-        glossPaint.setShader(null);
+                        withAlpha(Color.WHITE, 0.95f * p),
+                        withAlpha(accent, 0.80f * p),
+                        withAlpha(Color.WHITE, 0.70f * p),
+                        withAlpha(violet, 0.85f * p)
+                }, new float[]{0f, 0.34f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(tempRect, Math.max(1f, radius - rimIn), Math.max(1f, radius - rimIn), sliderRim);
+        sliderRim.setShader(null);
     }
 
     /** Styles one tab (icon + label) for the active/inactive state. */

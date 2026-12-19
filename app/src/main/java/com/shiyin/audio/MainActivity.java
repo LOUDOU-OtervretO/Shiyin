@@ -213,11 +213,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         setupSettings();
         setupMiniPlayer();
 
-        // 1.0.5: keep the shader's backdrop texture in sync with whatever scrolls behind the nav.
-        findViewById(R.id.root).getViewTreeObserver().addOnScrollChangedListener(
-                () -> bottomNav.requestBackdropRefresh());
-        bottomNav.requestBackdropRefresh(true);
-
         requestRuntimePermissions();
 
         if (savedInstanceState != null) {
@@ -532,8 +527,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             updateLanguageUi();
             updatePlaybackSettingsUi();
         }
-        // Let the liquid-glass shader recapture the new page behind the bar.
-        bottomNav.requestBackdropRefresh();
     }
 
     // ---------------------------------------------------------------------
@@ -601,7 +594,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         styleThemeChip(themeSystem, mode == Settings.THEME_SYSTEM);
         styleThemeChip(themeLight, mode == Settings.THEME_LIGHT);
         styleThemeChip(themeDark, mode == Settings.THEME_DARK);
-        if (bottomNav != null) bottomNav.requestBackdropRefresh();
     }
 
     private void styleThemeChip(TextView chip, boolean selected) {
@@ -1072,17 +1064,11 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         trackAdapter.setPlayback(cur != null && !cur.isLocal() ? cur.cacheKey() : "", playing);
 
         if (cur == null) {
-            if (miniPlayer.getVisibility() != View.GONE) {
-                miniPlayer.setVisibility(View.GONE);
-                if (bottomNav != null) bottomNav.requestBackdropRefresh();
-            }
+            miniPlayer.setVisibility(View.GONE);
             refreshDownloads();
             return;
         }
-        if (miniPlayer.getVisibility() != View.VISIBLE) {
-            miniPlayer.setVisibility(View.VISIBLE);
-            if (bottomNav != null) bottomNav.requestBackdropRefresh();
-        }
+        miniPlayer.setVisibility(View.VISIBLE);
         miniTitle.setText(cur.displayTitle());
         String sub = cur.author == null ? "" : cur.author;
         if (cur.isLocal()) sub = sub.isEmpty() ? L10n.t("本地音频") : L10n.fmt("%s · 本地音频", sub);

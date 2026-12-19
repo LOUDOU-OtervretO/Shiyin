@@ -169,12 +169,12 @@ Abu Music · 听见喜欢，留住声音	Abu Music · Keep every sound you love
 恢复默认文件夹	Restore default folder
 版本与更新	Version & updates
 检测更新	Check for updates
-当前版本 1.0.5	Current version 1.0.5
-1.0.5 实时着色器液态玻璃导航	1.0.5 Real-time shader Liquid Glass navigation
+当前版本 1.0.6	Current version 1.0.6
+1.0.6 纯 Canvas 液态玻璃导航	1.0.6 Canvas-drawn Liquid Glass navigation
 开源作者 LOUDOU-OtervretO	Open-source author LOUDOU-OtervretO
 GitHub 图标 · 查看源码、更新与问题反馈	GitHub · Source code, updates and feedback
 MIT · FFmpegKit LGPL-3.0 · 与哔哩哔哩官方无关	MIT · FFmpegKit LGPL-3.0 · Not affiliated with Bilibili
-阿布音乐库 1.0.5 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music 1.0.5 · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
+阿布音乐库 1.0.6 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music 1.0.6 · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
 未在播放	Nothing playing
 播放或暂停	Play or pause
 下一首	Next
@@ -191,6 +191,9 @@ MP3 320K · 5.8 MB · 歌手	MP3 320K · 5.8 MB · Artist
 UP主 · 4:30 · 12.3万播放	Creator · 4:30 · 123K plays
 选择音频格式	Choose audio format
 音源策略：优先直接提取 B 站独立音频流；若没有独立音轨，才回退下载视频流并用 App 内置的 FFmpeg 开源插件提取音频，无需跳转其他转换软件。	Source policy: prefers extracting Bilibili's standalone audio stream directly; only when there is no separate audio track does it fall back to downloading the video stream and extracting audio with the built-in open-source FFmpeg plugin — no external converter needed.
+优化：底部导航改为纯 Canvas 绘制的液态玻璃胶囊，去掉实时着色器与背景采样，胶囊底色为 10% 透视的乳白玻璃，不再出现错乱重影与折射	Improved: bottom navigation is now a Canvas-drawn liquid-glass capsule with no real-time shader or backdrop sampling; the plate uses a milky glass at 10% see-through, so the garbled ghosting and refraction are gone
+优化：移除液体融合，长按或滑动时选中滑块都会弹性放大并溢出导航栏一圈，松手回弹吸附后恢复纤细边框待机	Improved: liquid fusion removed — long-pressing or sliding now makes the selected slider swell elastically and overflow the capsule by a ring, then spring back to a thin-outline idle state on release
+优化：底部导航外观参考 iOS 26 / 酷安设计 —— 柔和顶部高光、纤细亮边、轻阴影与干净图标排版，深浅主题自适应	Improved: bottom navigation styled after iOS 26 / Coolapk — soft top gloss, thin bright rim, light shadow and clean icon layout, adapting to light and dark themes
 优化：底部导航改用实时着色器 Liquid Glass 玻璃，SDF 距离场与平滑并集实时计算轮廓、法线与高光	Improved: bottom navigation now renders its Liquid Glass with a real-time shader — signed distance fields and smooth unions compute the silhouette, normals and highlights every frame
 新增：长按导航滑块以触摸点为中心弹性放大，拖动时跟随手指并在靠近胶囊边缘时与导航液体融合，松手回弹吸附后光场缓慢退场	New: long-pressing the nav slider swells it elastically around your finger; dragging follows the finger and melts into the pill edge like liquid, then springs back and fades to rest on release
 新增：玻璃根据法线实时折射背景并产生轻微红蓝色散，随设备姿态变化的虚拟光源驱动镜面高光；待机仅保留纤细浅边框	New: the glass refracts the page behind it from live normals with a faint red/blue dispersion fringe, lit by a virtual light that follows device attitude; idle keeps only a thin light border
