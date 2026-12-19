@@ -20,6 +20,8 @@ import com.shiyin.audio.data.AudioStream;
 import com.shiyin.audio.data.ResolvedMedia;
 import com.shiyin.audio.data.Track;
 import com.shiyin.audio.net.BiliApi;
+import com.shiyin.audio.util.L10n;
+import com.shiyin.audio.util.Settings;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -45,6 +47,7 @@ public final class PlaybackController {
     }
 
     private static PlaybackController instance;
+    private static Context appContext;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
@@ -95,7 +98,13 @@ public final class PlaybackController {
                 if (current() == null) return;
                 switch (playbackState) {
                     case Player.STATE_ENDED:
-                        if (index + 1 < queue.size()) {
+                        if (isSingleLoop()) {
+                            // 1.0.4: 单曲循环 - replay the current track from the start.
+                            player.seekTo(0L);
+                            player.play();
+                            state = State.PLAYING;
+                            notifyChanged();
+                        } else if (index + 1 < queue.size()) {
                             loadIndex(index + 1, true);
                         } else {
                             state = State.ENDED;
@@ -147,9 +156,30 @@ public final class PlaybackController {
     }
 
     public static synchronized void init(Context context) {
+        appContext = context.getApplicationContext();
         if (instance == null) {
-            instance = new PlaybackController(context.getApplicationContext());
+            instance = new PlaybackController(appContext);
         }
+    }
+
+    private static boolean isSingleLoop() {
+        return appContext != null && Settings.playMode(appContext) == Settings.PLAY_SINGLE;
+    }
+
+    /** Re-broadcasts state after the play mode changed so open player UIs refresh. */
+    public void notifyModeChanged() {
+        notifyChanged();
+    }
+
+    /** Pauses playback when the app leaves the foreground and background play is switched off. */
+    public void pauseIfPlaying() {
+        if (!isPlaying() || current() == null) return;
+        try {
+            player.pause();
+        } catch (Exception ignored) {
+        }
+        state = State.PAUSED;
+        notifyChanged();
     }
 
     public static PlaybackController get() {
@@ -226,25 +256,25 @@ public final class PlaybackController {
         if (t == null) return "";
         if (t.isLocal()) {
             String fmt = t.localFormat == null || t.localFormat.isEmpty() ? "音频" : t.localFormat;
-            return "本地音频 · " + fmt;
+            return L10n.fmt("本地音频 · %s", fmt);
         }
-        if (state == State.RESOLVING) return "正在解析 B 站音源…";
-        if (currentResolved == null) return "B站音源";
+        if (state == State.RESOLVING) return L10n.t("正在解析 B 站音源…");
+        if (currentResolved == null) return L10n.t("B站音源");
         AudioStream s = usingHiRes ? currentResolved.hiRes : currentResolved.audio;
-        if (s == null) return "B站音源";
-        if (!s.direct) return "视频流回退 · AAC 音频";
+        if (s == null) return L10n.t("B站音源");
+        if (!s.direct) return L10n.t("视频流回退 · AAC 音频");
         String codec = s.codecShort();
-        return s.qualityText() + (codec.isEmpty() ? "" : " · " + codec);
+        return codec.isEmpty() ? L10n.t(s.qualityText()) : L10n.fmt("%s · %s", L10n.t(s.qualityText()), codec);
     }
 
     public String getCurrentSourceLabel() {
         Track t = current();
         if (t == null) return "";
-        if (t.isLocal()) return "本地文件";
-        if (currentResolved == null) return state == State.RESOLVING ? "解析中" : "B站音源";
+        if (t.isLocal()) return L10n.t("本地文件");
+        if (currentResolved == null) return state == State.RESOLVING ? L10n.t("解析中") : L10n.t("B站音源");
         AudioStream s = usingHiRes ? currentResolved.hiRes : currentResolved.audio;
-        if (s == null) return "B站音源";
-        return s.direct ? "音频直取" : "视频流提取";
+        if (s == null) return L10n.t("B站音源");
+        return s.direct ? L10n.t("音频直取") : L10n.t("视频流提取");
     }
 
     public void playQueue(List<Track> tracks, int startIndex) {
@@ -330,7 +360,7 @@ public final class PlaybackController {
                 ? media.hiRes : media.audio;
         if (stream == null || stream.url == null || stream.url.isEmpty()) {
             state = State.ERROR;
-            errorMessage = "没有获取到可播放的音频地址";
+            errorMessage = L10n.t("没有获取到可播放的音频地址");
             notifyChanged();
             notifyError(errorMessage);
             return;
@@ -392,10 +422,10 @@ public final class PlaybackController {
         String msg;
         if (track == null) {
             state = State.ERROR;
-            msg = "播放失败，请重试";
+            msg = L10n.t("播放失败，请重试");
         } else if (track.isLocal()) {
             state = State.ERROR;
-            msg = "本地文件无法播放，可能已被移动或删除";
+            msg = L10n.t("本地文件无法播放，可能已被移动或删除");
         } else {
             AudioStream s = currentStream();
             if (!retryBackupUsed && s != null && s.backupUrl != null && !s.backupUrl.isEmpty()) {
@@ -409,7 +439,7 @@ public final class PlaybackController {
                 return;
             }
             state = State.ERROR;
-            msg = "播放失败，音频地址可能已失效，点击播放可重新解析";
+            msg = L10n.t("播放失败，音频地址可能已失效，点击播放可重新解析");
             resolvedCache.remove(track.cacheKey());
         }
         errorMessage = msg;

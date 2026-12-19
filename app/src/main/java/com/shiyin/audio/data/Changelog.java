@@ -1,5 +1,7 @@
 package com.shiyin.audio.data;
 
+import com.shiyin.audio.util.L10n;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,6 +23,17 @@ public final class Changelog {
     private static final List<Entry> ENTRIES = new ArrayList<>();
 
     static {
+        ENTRIES.add(new Entry("1.0.4", "2026-12-19", new String[]{
+                "新增：软件更名为「阿布音乐库」，启用全新白底角色图标",
+                "新增：支持在设置中切换显示语言（简体中文 / 繁體中文 / English），即时生效",
+                "新增：设置「播放」分区 —— 后台播放开关，以及播放器界面（屏幕方向 / 封面样式 / 播放模式）",
+                "新增：设置中标注开源作者 LOUDOU-OtervretO，并显示 GitHub 图标入口",
+                "新增：播放页唱片样式 —— 黑胶唱片纹理，随播放状态旋转、暂停与继续",
+                "新增：播放页支持横竖屏切换（自动 / 默认横屏 / 默认竖屏），横屏为左右分栏布局",
+                "新增：播放模式支持顺序播放与单曲循环，可在设置或播放页胶囊按钮切换",
+                "优化：底部导航固定宽度居中，单格按钮固定 1.5 : 1 宽高比，平板与宽屏下不再拉伸",
+                "优化：默认下载目录更名为 Music/AbuMusic"
+        }));
         ENTRIES.add(new Entry("1.0.3", "2026-12-19", new String[]{
                 "优化：底部液态玻璃导航整体重绘 —— 加入细颗粒磨砂质感、左上角高光、外缘细描边与底部内阴影，浅色背景下轮廓更清晰",
                 "优化：页面底部增加渐隐遮罩，滚动内容到导航前自然淡出，导航玻璃后方不再透出文字",
@@ -38,7 +51,7 @@ public final class Changelog {
                 "新增：液态玻璃（Liquid Glass）视觉，卡片、搜索栏、底部导航与播放页全部重做，带高光描边与磨砂层次",
                 "新增：设置页（底部导航第三项），含主题颜色、文件保存位置、更新日志、检测更新",
                 "新增：主题颜色可切换「跟随系统 / 浅色 / 深色」，浅色为全新亮色配色",
-                "新增：文件保存位置可选任意文件夹（SAF），默认仍是系统音乐库 Music/Shiyin",
+                "新增：文件保存位置可选任意文件夹（SAF），默认仍是系统音乐库 Music/AbuMusic",
                 "新增：GitHub 更新渠道，检测到新版本可直接跳转下载",
                 "优化：播放页封面背景虚化、列表点按反馈、标题与副标题层级更清晰",
                 "优化：下载中/已完成卡片、下载弹窗的玻璃质感与进度条配色统一"
@@ -61,7 +74,7 @@ public final class Changelog {
         if (first.startsWith("新增：")) first = first.substring(3);
         int cut = first.indexOf('，');
         if (cut > 0) first = first.substring(0, cut);
-        return e.version + " " + first;
+        return e.version + " " + L10n.t(first);
     }
 
     public static String render() {
@@ -69,7 +82,7 @@ public final class Changelog {
         for (Entry e : ENTRIES) {
             sb.append("v").append(e.version).append("  ·  ").append(e.date).append('\n');
             for (String item : e.items) {
-                sb.append("· ").append(item).append('\n');
+                sb.append("· ").append(L10n.t(item)).append('\n');
             }
             sb.append('\n');
         }

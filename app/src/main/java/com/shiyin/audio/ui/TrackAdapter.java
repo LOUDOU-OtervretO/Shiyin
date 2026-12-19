@@ -1,5 +1,6 @@
 package com.shiyin.audio.ui;
 
+import com.shiyin.audio.util.L10n;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -95,13 +96,13 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             FooterViewHolder f = (FooterViewHolder) holder;
             if (footerState == FOOTER_LOADING) {
                 f.progress.setVisibility(View.VISIBLE);
-                f.text.setText("正在加载更多…");
+                f.text.setText(L10n.t("正在加载更多…"));
             } else if (footerState == FOOTER_END) {
                 f.progress.setVisibility(View.GONE);
-                f.text.setText("— 已经到底啦 · 内容来自 B 站公开接口 —");
+                f.text.setText(L10n.t("— 已经到底啦 · 内容来自 B 站公开接口 —"));
             } else {
                 f.progress.setVisibility(View.GONE);
-                f.text.setText("上滑加载更多");
+                f.text.setText(L10n.t("上滑加载更多"));
             }
             return;
         }
@@ -117,7 +118,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         h.title.setTextColor(h.itemView.getContext().getColor(active ? R.color.accent_text : R.color.text_primary));
 
         if (active) {
-            h.tag.setText(playing ? "播放中" : "已暂停");
+            h.tag.setText(L10n.t(playing ? "播放中" : "已暂停"));
             h.tag.setBackgroundResource(R.drawable.bg_badge);
             h.tag.setTextColor(h.itemView.getContext().getColor(R.color.accent_text));
         } else if (track.isMultiPart()) {
@@ -125,7 +126,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             h.tag.setBackgroundResource(R.drawable.bg_badge_dim);
             h.tag.setTextColor(h.itemView.getContext().getColor(R.color.text_secondary));
         } else {
-            h.tag.setText("B站");
+            h.tag.setText(L10n.t("B站"));
             h.tag.setBackgroundResource(R.drawable.bg_badge_dim);
             h.tag.setTextColor(h.itemView.getContext().getColor(R.color.text_secondary));
         }
@@ -133,7 +134,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         StringBuilder meta = new StringBuilder();
         if (track.author != null && !track.author.isEmpty()) meta.append(track.author).append(" · ");
         meta.append(Formats.duration(track.durationSeconds));
-        if (track.playCount > 0) meta.append(" · ").append(Formats.count(track.playCount)).append("播放");
+        if (track.playCount > 0) meta.append(L10n.fmt(" · %s播放", Formats.count(track.playCount)));
         h.meta.setText(meta.toString());
 
         h.eqBadge.setVisibility(active ? View.VISIBLE : View.GONE);
@@ -190,6 +191,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             tag = itemView.findViewById(R.id.trackTag);
             meta = itemView.findViewById(R.id.trackMeta);
             download = itemView.findViewById(R.id.trackDownload);
+            L10n.apply(itemView);
         }
     }
 
@@ -201,6 +203,7 @@ public class TrackAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             super(itemView);
             progress = itemView.findViewById(R.id.footerProgress);
             text = itemView.findViewById(R.id.footerText);
+            L10n.apply(itemView);
         }
     }
 }

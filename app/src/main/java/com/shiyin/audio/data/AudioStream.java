@@ -1,5 +1,6 @@
 package com.shiyin.audio.data;
 
+import com.shiyin.audio.util.L10n;
 import java.util.Locale;
 
 /** A resolved playable media stream. */
@@ -14,7 +15,7 @@ public class AudioStream {
     public boolean direct = true;
 
     public String qualityText() {
-        String base = qualityLabel == null || qualityLabel.isEmpty() ? "B站音源" : qualityLabel;
+        String base = qualityLabel == null || qualityLabel.isEmpty() ? L10n.t("B站音源") : L10n.t(qualityLabel);
         if (bandwidth > 0) {
             return base + " · " + Math.round(bandwidth / 1000d) + " kbps";
         }

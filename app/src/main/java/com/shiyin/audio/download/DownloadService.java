@@ -34,6 +34,7 @@ import com.shiyin.audio.data.ResolvedMedia;
 import com.shiyin.audio.data.Track;
 import com.shiyin.audio.net.BiliApi;
 import com.shiyin.audio.util.Formats;
+import com.shiyin.audio.util.L10n;
 
 import org.json.JSONObject;
 
@@ -81,6 +82,7 @@ public class DownloadService extends Service {
 
     private static final String CHANNEL_ID = "shiyin_downloads";
     private static final int NOTIF_ID = 4101;
+    private static final String MUSIC_DIR = "AbuMusic";
 
     private static final OkHttpClient DOWNLOAD_CLIENT = new OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
@@ -291,7 +293,7 @@ public class DownloadService extends Service {
             if (track.durationSeconds > 0) item.durationSeconds = track.durationSeconds;
             AudioStream chosen = media.bestFor(fmt);
             if (chosen == null || chosen.url == null || chosen.url.isEmpty()) {
-                throw new DownloadException("没有找到可用的音频流");
+                throw new DownloadException(L10n.t("没有找到可用的音频流"));
             }
 
             AudioStream stream = chosen;
@@ -353,7 +355,7 @@ public class DownloadService extends Service {
 
             if (isCancelled(item.id)) throw new CancelledException();
             if (!finalFile.exists() || finalFile.length() < 512) {
-                throw new DownloadException("生成的音频文件为空，请重试");
+                throw new DownloadException(L10n.t("生成的音频文件为空，请重试"));
             }
 
             updateActive(item, 98, "保存到系统音乐");
@@ -361,7 +363,7 @@ public class DownloadService extends Service {
             try {
                 saved = saveToLibrary(finalFile, item, fmt);
             } catch (SecurityException se) {
-                throw new DownloadException("没有存储权限，无法保存到系统音乐目录");
+                throw new DownloadException(L10n.t("没有存储权限，无法保存到系统音乐目录"));
             }
             item.localUri = saved.uri;
             item.displayName = saved.name;
@@ -384,7 +386,7 @@ public class DownloadService extends Service {
             } else {
                 item.error = BiliApi.messageOf(e);
             }
-            if (item.error == null || item.error.trim().isEmpty()) item.error = "下载失败，请重试";
+            if (item.error == null || item.error.trim().isEmpty()) item.error = L10n.t("下载失败，请重试");
             Log.w(TAG, "task failed: " + item.title + " -> " + item.error, e);
             DownloadStore.get().putActive(item);
         } finally {
@@ -422,7 +424,7 @@ public class DownloadService extends Service {
         if (stream.backupUrl != null && !stream.backupUrl.isEmpty() && !candidates.contains(stream.backupUrl)) {
             candidates.add(stream.backupUrl);
         }
-        if (candidates.isEmpty()) throw new DownloadException("没有可用的下载地址");
+        if (candidates.isEmpty()) throw new DownloadException(L10n.t("没有可用的下载地址"));
 
         IOException lastIo = null;
         DownloadException lastBiz = null;
@@ -514,7 +516,7 @@ public class DownloadService extends Service {
         args.add("-metadata");
         args.add("artist=" + item.author);
         args.add("-metadata");
-        args.add("comment=来源: 哔哩哔哩 / 拾音");
+        args.add("comment=来源: 哔哩哔哩 / 阿布音乐库");
         args.add("-f");
         args.add("ipod");
         args.add(output.getAbsolutePath());
@@ -610,7 +612,7 @@ public class DownloadService extends Service {
         args.add("-metadata");
         args.add("artist=" + item.author);
         args.add("-metadata");
-        args.add("comment=来源: 哔哩哔哩 / 拾音");
+        args.add("comment=来源: 哔哩哔哩 / 阿布音乐库");
         args.add(output.getAbsolutePath());
 
         final long durationMs = Math.max(10_000L, item.durationSeconds * 1000L);
@@ -643,12 +645,12 @@ public class DownloadService extends Service {
         try {
             if (!latch.await(12, TimeUnit.MINUTES)) {
                 session.cancel();
-                throw new DownloadException("转码超时，请重试");
+                throw new DownloadException(L10n.t("转码超时，请重试"));
             }
         } catch (InterruptedException ie) {
             session.cancel();
             Thread.currentThread().interrupt();
-            throw new DownloadException("转码被中断");
+            throw new DownloadException(L10n.t("转码被中断"));
         } finally {
             if (currentSession == session) currentSession = null;
         }
@@ -666,10 +668,10 @@ public class DownloadService extends Service {
                 }
             } catch (Exception ignored) {
             }
-            if (detail == null) detail = "FFmpeg 返回码 " + returnCode;
+            if (detail == null) detail = L10n.fmt("FFmpeg 返回码 %s", String.valueOf(returnCode));
             detail = detail.replace('\n', ' ');
             if (detail.length() > 160) detail = detail.substring(0, 160);
-            throw new DownloadException("FFmpeg 转码失败：" + detail);
+            throw new DownloadException(L10n.fmt("FFmpeg 转码失败：%s", detail));
         }
     }
 
@@ -718,16 +720,16 @@ public class DownloadService extends Service {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, displayName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, fmt.mime);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/Shiyin");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MUSIC + "/" + MUSIC_DIR);
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
             values.put(MediaStore.MediaColumns.TITLE, item.title);
             values.put(MediaStore.Audio.Media.ARTIST, item.author);
             Uri uri = getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values);
-            if (uri == null) throw new IOException("无法在系统音乐库创建文件");
+            if (uri == null) throw new IOException(L10n.t("无法在系统音乐库创建文件"));
             try {
                 try (InputStream in = new FileInputStream(source);
                      OutputStream out = getContentResolver().openOutputStream(uri)) {
-                    if (out == null) throw new IOException("无法写入系统音乐库");
+                    if (out == null) throw new IOException(L10n.t("无法写入系统音乐库"));
                     copy(in, out);
                 }
                 ContentValues done = new ContentValues();
@@ -740,13 +742,13 @@ public class DownloadService extends Service {
                 } catch (Exception ignored) {
                 }
                 if (e instanceof IOException) throw (IOException) e;
-                throw new IOException("保存到系统音乐库失败：" + e.getMessage());
+                throw new IOException(L10n.fmt("保存到系统音乐库失败：%s", e.getMessage()));
             }
         }
 
         // Android 8/9 fallback: public Music/Shiyin directory
-        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "Shiyin");
-        if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建音乐目录");
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), MUSIC_DIR);
+        if (!dir.exists() && !dir.mkdirs()) throw new IOException(L10n.t("无法创建音乐目录"));
         File dest = new File(dir, displayName);
         int n = 2;
         while (dest.exists() && n < 100) {
@@ -768,7 +770,7 @@ public class DownloadService extends Service {
             throws IOException {
         androidx.documentfile.provider.DocumentFile dir =
                 androidx.documentfile.provider.DocumentFile.fromTreeUri(this, treeUri);
-        if (dir == null || !dir.canWrite()) throw new IOException("所选文件夹不可写");
+        if (dir == null || !dir.canWrite()) throw new IOException(L10n.t("所选文件夹不可写"));
 
         String name = displayName;
         int n = 2;
@@ -780,12 +782,12 @@ public class DownloadService extends Service {
             n++;
         }
         androidx.documentfile.provider.DocumentFile file = dir.createFile(fmt.mime, name);
-        if (file == null) throw new IOException("无法在所选文件夹创建文件");
+        if (file == null) throw new IOException(L10n.t("无法在所选文件夹创建文件"));
 
         OutputStream out = getContentResolver().openOutputStream(file.getUri());
         if (out == null) {
             file.delete();
-            throw new IOException("无法写入所选文件夹");
+            throw new IOException(L10n.t("无法写入所选文件夹"));
         }
         try (InputStream in = new FileInputStream(source); OutputStream os = out) {
             copy(in, os);
@@ -825,12 +827,12 @@ public class DownloadService extends Service {
         int progress = 0;
         if (current != null) {
             progress = current.progress;
-            text = current.title + " · " + current.phase + " " + current.progress + "%";
+            text = current.title + " · " + L10n.phase(current.phase) + " " + current.progress + "%";
             if (current.isFailed()) {
-                text = current.title + " · 下载失败";
+                text = current.title + " · " + L10n.t("下载失败");
             }
         } else {
-            text = "准备下载音频…";
+            text = L10n.t("准备下载音频…");
         }
         long now = System.currentTimeMillis();
         if (!force && text.equals(lastNotifyText) && now - lastNotifyTime < 350) return;
@@ -846,9 +848,10 @@ public class DownloadService extends Service {
 
     private Notification buildNotification() {
         DownloadItem current = processingId.isEmpty() ? null : DownloadStore.get().findActive(processingId);
-        String title = current == null ? "拾音 · 准备下载" : "拾音 · " + (current.isFailed() ? "下载失败" : "正在下载音频");
-        String text = current == null ? "准备下载音频…"
-                : current.title + " · " + current.phase + (current.isFailed() ? "" : " " + current.progress + "%");
+        String title = current == null ? L10n.t("阿布音乐库 · 准备下载")
+                : L10n.t("阿布音乐库") + " · " + L10n.t(current.isFailed() ? "下载失败" : "正在下载音频");
+        String text = current == null ? L10n.t("准备下载音频…")
+                : current.title + " · " + L10n.phase(current.phase) + (current.isFailed() ? "" : " " + current.progress + "%");
         int progress = current == null ? 0 : current.progress;
 
         Intent open = new Intent(this, MainActivity.class);
@@ -875,7 +878,7 @@ public class DownloadService extends Service {
                     .putExtra(EXTRA_TASK_ID, processingId);
             PendingIntent cancelPi = PendingIntent.getService(this, 7, cancelIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(R.drawable.ic_close, "取消下载", cancelPi);
+            b.addAction(R.drawable.ic_close, L10n.t("取消下载"), cancelPi);
         }
         return b.build();
     }
@@ -894,7 +897,7 @@ public class DownloadService extends Service {
             if (active != null && active.isRunning()) {
                 active.status = DownloadItem.STATUS_FAILED;
                 active.phase = "已中断";
-                active.error = "下载服务被中断，请重新下载";
+                active.error = L10n.t("下载服务被中断，请重新下载");
                 DownloadStore.get().putActive(active);
             }
         }

@@ -29,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -55,6 +56,7 @@ import com.shiyin.audio.ui.DownloadDialogs;
 import com.shiyin.audio.ui.LiquidNavView;
 import com.shiyin.audio.ui.TrackAdapter;
 import com.shiyin.audio.util.Formats;
+import com.shiyin.audio.util.L10n;
 import com.shiyin.audio.util.SearchHistory;
 import com.shiyin.audio.util.Settings;
 import com.shiyin.audio.util.ShareUtils;
@@ -125,6 +127,18 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private View resetSaveLocationRow;
     private TextView checkUpdateValue;
     private TextView settingsFooter;
+    private TextView langSummary;
+    private TextView langCn;
+    private TextView langTw;
+    private TextView langEn;
+    private SwitchCompat bgPlaySwitch;
+    private TextView orientAuto;
+    private TextView orientLand;
+    private TextView orientPort;
+    private TextView styleCover;
+    private TextView styleVinyl;
+    private TextView modeOrder;
+    private TextView modeSingle;
 
     private TrackAdapter trackAdapter;
     private DownloadAdapter downloadAdapter;
@@ -171,7 +185,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         super.onCreate(savedInstanceState);
         setupWindow();
         setContentView(R.layout.activity_main);
+        L10n.apply(findViewById(R.id.root));
         bindViews();
+        applyNavLabelStyle();
         applyInsets();
 
         api = BiliApi.get();
@@ -187,7 +203,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             }
             Settings.setSaveTree(this, uri.toString(), treeLabel(uri));
             updateSaveLocationUi();
-            Toast.makeText(this, "保存位置已切换", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("保存位置已切换"), Toast.LENGTH_SHORT).show();
         });
 
         setupRecyclerViews();
@@ -207,6 +223,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         refreshDownloads();
         updateSaveLocationUi();
         updateThemeUi();
+        updateLanguageUi();
+        updatePlaybackSettingsUi();
 
         // 1.0.2: no auto search on launch - show the search history / start page instead.
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
@@ -285,6 +303,30 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         resetSaveLocationRow = findViewById(R.id.resetSaveLocationRow);
         checkUpdateValue = findViewById(R.id.checkUpdateValue);
         settingsFooter = findViewById(R.id.settingsFooter);
+        langSummary = findViewById(R.id.langSummary);
+        langCn = findViewById(R.id.langCn);
+        langTw = findViewById(R.id.langTw);
+        langEn = findViewById(R.id.langEn);
+        bgPlaySwitch = findViewById(R.id.bgPlaySwitch);
+        orientAuto = findViewById(R.id.orientAuto);
+        orientLand = findViewById(R.id.orientLand);
+        orientPort = findViewById(R.id.orientPort);
+        styleCover = findViewById(R.id.styleCover);
+        styleVinyl = findViewById(R.id.styleVinyl);
+        modeOrder = findViewById(R.id.modeOrder);
+        modeSingle = findViewById(R.id.modeSingle);
+    }
+
+    /** English tab labels are longer ("Downloads"); shrink them a little so each 1.5:1 cell fits. */
+    private void applyNavLabelStyle() {
+        boolean en = L10n.lang() == L10n.LANG_EN;
+        TextView[] labels = {navSearchText, navDownloadsText, navSettingsText};
+        for (TextView tv : labels) {
+            tv.setTextSize(en ? 10.5f : 13f);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) tv.getLayoutParams();
+            lp.setMarginStart(dp(en ? 4 : 7));
+            tv.setLayoutParams(lp);
+        }
     }
 
     private void applyInsets() {
@@ -378,11 +420,12 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private void setupChips() {
         chipContainer.removeAllViews();
         for (String keyword : HOT_KEYWORDS) {
-            TextView chip = makeChip(keyword, false);
+            final String label = L10n.t(keyword);
+            TextView chip = makeChip(label, false);
             chip.setOnClickListener(v -> {
-                searchInput.setText(keyword);
-                searchInput.setSelection(keyword.length());
-                performSearch(keyword, false);
+                searchInput.setText(label);
+                searchInput.setSelection(label.length());
+                performSearch(label, false);
             });
             chipContainer.addView(chip);
         }
@@ -427,7 +470,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             chip.setOnLongClickListener(v -> {
                 SearchHistory.remove(this, kw);
                 renderHistory();
-                Toast.makeText(this, "已从历史中移除「" + kw + "」", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, L10n.fmt("已从历史中移除「%s」", kw), Toast.LENGTH_SHORT).show();
                 return true;
             });
             historyChips.addView(chip);
@@ -478,6 +521,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         if (tab == TAB_SETTINGS) {
             updateSaveLocationUi();
             updateThemeUi();
+            updateLanguageUi();
+            updatePlaybackSettingsUi();
         }
     }
 
@@ -494,17 +539,34 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         resetSaveLocationRow.setOnClickListener(v -> {
             Settings.clearSaveTree(this);
             updateSaveLocationUi();
-            Toast.makeText(this, "已恢复默认保存位置", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("已恢复默认保存位置"), Toast.LENGTH_SHORT).show();
         });
 
-        checkUpdateValue.setText("当前版本 " + BuildConfig.VERSION_NAME);
+        langCn.setOnClickListener(v -> selectLanguage(L10n.LANG_ZH_CN));
+        langTw.setOnClickListener(v -> selectLanguage(L10n.LANG_ZH_TW));
+        langEn.setOnClickListener(v -> selectLanguage(L10n.LANG_EN));
+
+        bgPlaySwitch.setChecked(Settings.backgroundPlay(this));
+        bgPlaySwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Settings.setBackgroundPlay(this, isChecked);
+            updatePlaybackSettingsUi();
+        });
+        orientAuto.setOnClickListener(v -> selectOrientation(Settings.ORIENT_AUTO));
+        orientLand.setOnClickListener(v -> selectOrientation(Settings.ORIENT_LANDSCAPE));
+        orientPort.setOnClickListener(v -> selectOrientation(Settings.ORIENT_PORTRAIT));
+        styleCover.setOnClickListener(v -> selectPlayerStyle(Settings.STYLE_COVER));
+        styleVinyl.setOnClickListener(v -> selectPlayerStyle(Settings.STYLE_VINYL));
+        modeOrder.setOnClickListener(v -> selectPlayMode(Settings.PLAY_ORDER));
+        modeSingle.setOnClickListener(v -> selectPlayMode(Settings.PLAY_SINGLE));
+
+        checkUpdateValue.setText(L10n.fmt("当前版本 %s", BuildConfig.VERSION_NAME));
         findViewById(R.id.checkUpdateRow).setOnClickListener(v -> checkForUpdates());
         findViewById(R.id.changelogRow).setOnClickListener(v -> showChangelog());
         findViewById(R.id.githubRow).setOnClickListener(v -> openUrl(UpdateChecker.REPO_URL));
         findViewById(R.id.licenseRow).setOnClickListener(v -> showLicense());
 
-        settingsFooter.setText("拾音 " + BuildConfig.VERSION_NAME + "（" + BuildConfig.VERSION_CODE
-                + "）· 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份");
+        settingsFooter.setText(L10n.fmt("阿布音乐库 %s（%d）· 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份",
+                BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE));
 
         View changelogSummary = findViewById(R.id.changelogSummary);
         if (changelogSummary instanceof TextView) {
@@ -523,8 +585,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     private void updateThemeUi() {
         int mode = Settings.themeMode(this);
-        String label = mode == Settings.THEME_LIGHT ? "浅色（Liquid Glass 亮色）"
-                : mode == Settings.THEME_DARK ? "深色（默认）" : "跟随系统";
+        String label = mode == Settings.THEME_LIGHT ? L10n.t("浅色（Liquid Glass 亮色）")
+                : mode == Settings.THEME_DARK ? L10n.t("深色") : L10n.t("跟随系统");
         themeSummary.setText(label);
         styleThemeChip(themeSystem, mode == Settings.THEME_SYSTEM);
         styleThemeChip(themeLight, mode == Settings.THEME_LIGHT);
@@ -537,11 +599,63 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                 selected ? R.color.accent : R.color.text_secondary));
     }
 
+    private void selectLanguage(int lang) {
+        if (Settings.language(this) == lang) {
+            updateLanguageUi();
+            return;
+        }
+        L10n.setLanguage(this, lang);
+        Toast.makeText(this, L10n.t("显示语言已切换"), Toast.LENGTH_SHORT).show();
+        recreate();
+    }
+
+    private void updateLanguageUi() {
+        int lang = Settings.language(this);
+        langSummary.setText(lang == L10n.LANG_EN ? "English"
+                : lang == L10n.LANG_ZH_TW ? "繁體中文" : "简体中文");
+        styleThemeChip(langCn, lang == L10n.LANG_ZH_CN);
+        styleThemeChip(langTw, lang == L10n.LANG_ZH_TW);
+        styleThemeChip(langEn, lang == L10n.LANG_EN);
+    }
+
+    private void selectOrientation(int mode) {
+        Settings.setPlayerOrientation(this, mode);
+        updatePlaybackSettingsUi();
+    }
+
+    private void selectPlayerStyle(int style) {
+        Settings.setPlayerStyle(this, style);
+        updatePlaybackSettingsUi();
+    }
+
+    private void selectPlayMode(int mode) {
+        Settings.setPlayMode(this, mode);
+        playback.notifyModeChanged();
+        updatePlaybackSettingsUi();
+    }
+
+    private void updatePlaybackSettingsUi() {
+        boolean bg = Settings.backgroundPlay(this);
+        if (bgPlaySwitch.isChecked() != bg) bgPlaySwitch.setChecked(bg);
+        bgPlaySwitch.setContentDescription(L10n.t(bg ? "后台播放已开启" : "后台播放已关闭"));
+        bgPlaySwitch.setAlpha(1f);
+        int orient = Settings.playerOrientation(this);
+        styleThemeChip(orientAuto, orient == Settings.ORIENT_AUTO);
+        styleThemeChip(orientLand, orient == Settings.ORIENT_LANDSCAPE);
+        styleThemeChip(orientPort, orient == Settings.ORIENT_PORTRAIT);
+        int style = Settings.playerStyle(this);
+        styleThemeChip(styleCover, style == Settings.STYLE_COVER);
+        styleThemeChip(styleVinyl, style == Settings.STYLE_VINYL);
+        int mode = Settings.playMode(this);
+        styleThemeChip(modeOrder, mode == Settings.PLAY_ORDER);
+        styleThemeChip(modeSingle, mode == Settings.PLAY_SINGLE);
+    }
+
     private void openFolderPicker() {
         try {
             folderPicker.launch(null);
         } catch (Exception e) {
-            Toast.makeText(this, "无法打开文件夹选择器：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.fmt("无法打开文件夹选择器：%s", e.getMessage()), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -549,7 +663,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         String label = Settings.saveTreeLabel(this);
         String uri = Settings.saveTree(this);
         if (uri == null) {
-            saveLocationValue.setText("Music / Shiyin（系统音乐库）");
+            saveLocationValue.setText(L10n.t(Settings.DEFAULT_FOLDER_LABEL));
             resetSaveLocationRow.setVisibility(View.GONE);
         } else {
             saveLocationValue.setText(label);
@@ -562,48 +676,48 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             String docId = DocumentsContract.getTreeDocumentId(uri);
             if (docId != null && docId.contains(":")) {
                 String path = docId.substring(docId.indexOf(':') + 1);
-                if (path.isEmpty()) return "存储根目录";
-                return "自选文件夹 · " + path;
+                if (path.isEmpty()) return L10n.t("存储根目录");
+                return L10n.fmt("自选文件夹 · %s", path);
             }
-            return "自选文件夹 · " + docId;
+            return L10n.fmt("自选文件夹 · %s", docId);
         } catch (Exception e) {
-            return "自选文件夹";
+            return L10n.t("自选文件夹");
         }
     }
 
     private void checkForUpdates() {
         if (checkingUpdate) return;
         checkingUpdate = true;
-        checkUpdateValue.setText("正在检测…");
+        checkUpdateValue.setText(L10n.t("正在检测…"));
         UpdateChecker.check((result, error) -> {
             checkingUpdate = false;
             if (isFinishing() || isDestroyed()) return;
-            checkUpdateValue.setText("当前版本 " + BuildConfig.VERSION_NAME);
+            checkUpdateValue.setText(L10n.fmt("当前版本 %s", BuildConfig.VERSION_NAME));
             if (error != null && result == null) {
                 new AlertDialog.Builder(this)
-                        .setTitle("检测失败")
-                        .setMessage(error + "\n\n可以到 GitHub 项目主页手动查看最新版本。")
-                        .setNegativeButton("关闭", null)
-                        .setPositiveButton("打开发布页", (d, w) -> openUrl(UpdateChecker.REPO_URL + "/releases"))
+                        .setTitle(L10n.t("检测失败"))
+                        .setMessage(L10n.fmt("%s\n\n可以到 GitHub 项目主页手动查看最新版本。", error))
+                        .setNegativeButton(L10n.t("关闭"), null)
+                        .setPositiveButton(L10n.t("打开发布页"), (d, w) -> openUrl(UpdateChecker.REPO_URL + "/releases"))
                         .show();
                 return;
             }
             if (result == null) return;
             if (!result.hasUpdate) {
                 new AlertDialog.Builder(this)
-                        .setTitle("已是最新版本")
-                        .setMessage("当前 " + BuildConfig.VERSION_NAME + " 已经是最新版本。")
-                        .setPositiveButton("好", null)
+                        .setTitle(L10n.t("已是最新版本"))
+                        .setMessage(L10n.fmt("当前 %s 已经是最新版本。", BuildConfig.VERSION_NAME))
+                        .setPositiveButton(L10n.t("好"), null)
                         .show();
                 return;
             }
             String notes = result.notes == null || result.notes.trim().isEmpty()
-                    ? "（该版本没有填写更新说明）" : result.notes.trim();
+                    ? L10n.t("（该版本没有填写更新说明）") : result.notes.trim();
             new AlertDialog.Builder(this)
-                    .setTitle("发现新版本 " + result.latestVersion)
+                    .setTitle(L10n.fmt("发现新版本 %s", result.latestVersion))
                     .setMessage(notes)
-                    .setNegativeButton("稍后", null)
-                    .setPositiveButton(result.apkUrl != null ? "下载新版" : "打开发布页", (d, w) ->
+                    .setNegativeButton(L10n.t("稍后"), null)
+                    .setPositiveButton(result.apkUrl != null ? L10n.t("下载新版") : L10n.t("打开发布页"), (d, w) ->
                             openUrl(result.apkUrl != null ? result.apkUrl : result.pageUrl))
                     .show();
         });
@@ -611,24 +725,24 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     private void showChangelog() {
         new AlertDialog.Builder(this)
-                .setTitle("更新日志")
+                .setTitle(L10n.t("更新日志"))
                 .setMessage(Changelog.render())
-                .setPositiveButton("知道了", null)
+                .setPositiveButton(L10n.t("知道了"), null)
                 .show();
     }
 
     private void showLicense() {
         new AlertDialog.Builder(this)
-                .setTitle("开源许可与免责声明")
-                .setMessage("拾音（BiliAudio）以 MIT 协议开源，与哔哩哔哩官方无任何关联。\n\n"
+                .setTitle(L10n.t("开源许可与免责声明"))
+                .setMessage(L10n.t("阿布音乐库（Abu Music，原名拾音 BiliAudio）由开源作者 LOUDOU-OtervretO 开发，以 MIT 协议开源，与哔哩哔哩官方无任何关联。\n\n"
                         + "本应用仅解析 B 站公开接口返回的音频流，不登录、不破解、不绕过任何付费或加密机制。"
                         + "下载内容请仅用于个人学习与有权保存的备份，请勿二次上传、传播或商用。\n\n"
                         + "第三方组件：\n"
                         + "· AndroidX / Media3 / Material Components / OkHttp — Apache-2.0\n"
                         + "· Glide — BSD-3-Clause + Apache-2.0\n"
                         + "· FFmpegKit（ffmpeg-kit-audio）— LGPL-3.0，内含 FFmpeg。"
-                        + "相关库以独立动态库形式打包，可自行替换；源码见项目 THIRD_PARTY_NOTICES.md。")
-                .setPositiveButton("好", null)
+                        + "相关库以独立动态库形式打包，可自行替换；源码见项目 THIRD_PARTY_NOTICES.md。"))
+                .setPositiveButton(L10n.t("好"), null)
                 .show();
     }
 
@@ -637,7 +751,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(this, "没有可用的浏览器", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("没有可用的浏览器"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -658,17 +772,17 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         trackList.setVisibility(View.INVISIBLE);
         trackList.scrollToPosition(0);
 
-        sectionTitle.setText("发现音乐");
+        sectionTitle.setText(L10n.t("发现音乐"));
         List<String> history = SearchHistory.list(this);
         if (history.isEmpty()) {
             historyPanel.setVisibility(View.GONE);
-            sectionSubtitle.setText("搜索你喜欢的歌曲、歌手或 UP 主");
-            showEmpty("搜点什么好呢",
-                    "输入歌曲或歌手名，从 B 站找到喜欢的声音\n也可以点上面的热门词试试",
+            sectionSubtitle.setText(L10n.t("搜索你喜欢的歌曲、歌手或 UP 主"));
+            showEmpty(L10n.t("搜点什么好呢"),
+                    L10n.t("输入歌曲或歌手名，从 B 站找到喜欢的声音\n也可以点上面的热门词试试"),
                     null, null);
             emptyState.setVisibility(View.VISIBLE);
         } else {
-            sectionSubtitle.setText("输入关键词搜索，或从下方历史记录继续");
+            sectionSubtitle.setText(L10n.t("输入关键词搜索，或从下方历史记录继续"));
             renderHistory();
         }
     }
@@ -676,7 +790,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private void doSearchFromInput() {
         String q = searchInput.getText() == null ? "" : searchInput.getText().toString().trim();
         if (q.isEmpty()) {
-            Toast.makeText(this, "先输入歌曲、歌手或 UP 主名字", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, L10n.t("先输入歌曲、歌手或 UP 主名字"), Toast.LENGTH_SHORT).show();
             searchInput.requestFocus();
             showKeyboard(searchInput);
             return;
@@ -702,7 +816,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             loadingState.setVisibility(View.VISIBLE);
             trackList.setVisibility(View.INVISIBLE);
             sectionTitle.setText("「" + kw + "」");
-            sectionSubtitle.setText("正在搜索 B 站…");
+            sectionSubtitle.setText(L10n.t("正在搜索 B 站…"));
             SearchHistory.add(this, kw);
             hideKeyboard();
             api.searchAsync(kw, 1, searchCallback(kw, requestSeq, 1, false));
@@ -730,7 +844,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                     trackAdapter.setItems(tracks);
                     hasMore = result.hasMore && result.tracks != null && !result.tracks.isEmpty();
                     trackAdapter.setFooterState(hasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
-                    sectionSubtitle.setText("已加载 " + tracks.size() + " 首 · 点歌曲行即可播放");
+                    sectionSubtitle.setText(L10n.fmt("已加载 %d 首 · 点歌曲行即可播放", tracks.size()));
                 } else {
                     tracks.clear();
                     if (result.tracks != null) tracks.addAll(result.tracks);
@@ -739,17 +853,17 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                     trackAdapter.setFooterState(hasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
                     sectionTitle.setText("「" + kw + "」");
                     if (tracks.isEmpty()) {
-                        sectionSubtitle.setText("没有找到相关视频");
-                        showEmpty("没有找到相关视频",
-                                "换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天",
-                                "换个关键词", v -> {
+                        sectionSubtitle.setText(L10n.t("没有找到相关视频"));
+                        showEmpty(L10n.t("没有找到相关视频"),
+                                L10n.t("换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天"),
+                                L10n.t("换个关键词"), v -> {
                                     searchInput.requestFocus();
                                     showKeyboard(searchInput);
                                 });
                     } else {
                         hideEmpty();
                         trackList.setVisibility(View.VISIBLE);
-                        sectionSubtitle.setText("已找到 " + tracks.size() + " 首 · 点歌曲行即可播放");
+                        sectionSubtitle.setText(L10n.fmt("已找到 %d 首 · 点歌曲行即可播放", tracks.size()));
                         trackList.scrollToPosition(0);
                     }
                 }
@@ -762,17 +876,17 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                 if (isFinishing() || seq != requestSeq || !kw.equals(currentQuery)) return;
                 loadingMore = false;
                 loadingState.setVisibility(View.GONE);
-                String msg = message == null || message.isEmpty() ? "请检查网络后重试" : message;
+                String msg = message == null || message.isEmpty() ? L10n.t("请检查网络后重试") : message;
                 if (append) {
                     hasMore = false;
                     trackAdapter.setFooterState(TrackAdapter.FOOTER_END);
-                    Toast.makeText(MainActivity.this, "加载更多失败：" + msg, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, L10n.fmt("加载更多失败：%s", msg), Toast.LENGTH_SHORT).show();
                 } else {
                     tracks.clear();
                     trackAdapter.setItems(tracks);
                     sectionTitle.setText("「" + kw + "」");
-                    sectionSubtitle.setText("搜索失败");
-                    showEmpty("搜索失败", msg + "\n检查网络后再试一次", "重新搜索",
+                    sectionSubtitle.setText(L10n.t("搜索失败"));
+                    showEmpty(L10n.t("搜索失败"), L10n.fmt("%s\n检查网络后再试一次", msg), L10n.t("重新搜索"),
                             v -> performSearch(kw, false));
                 }
             }
@@ -816,7 +930,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             emptyAction.setText(actionText);
             emptyAction.setOnClickListener(action);
         }
-        if (emptyIcon != null && title.contains("失败")) {
+        if (emptyIcon != null && (title.contains("失败") || title.contains("失敗")
+                || title.toLowerCase(java.util.Locale.ROOT).contains("fail") || title.contains("エラー"))) {
             emptyIcon.setImageResource(R.drawable.ic_refresh);
         } else if (emptyIcon != null) {
             emptyIcon.setImageResource(R.drawable.ic_headphones);
@@ -868,8 +983,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         int running = 0;
         for (DownloadItem d : active) if (d.isRunning()) running++;
         StringBuilder sb = new StringBuilder();
-        sb.append(completed.size()).append(" 首歌曲 · ").append(Formats.bytes(totalBytes));
-        if (running > 0) sb.append(" · ").append(running).append(" 个下载中");
+        sb.append(L10n.fmt("%d 首歌曲 · %s", completed.size(), Formats.bytes(totalBytes)));
+        if (running > 0) sb.append(L10n.fmt(" · %d 个下载中", running));
         downloadSummary.setText(sb.toString());
     }
 
@@ -912,16 +1027,16 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     @Override
     public void onDelete(DownloadItem item) {
         new AlertDialog.Builder(this)
-                .setTitle("删除下载")
-                .setMessage("将删除《" + item.displayTitle() + "》并同时移除已保存的音频文件，确定继续吗？")
-                .setNegativeButton("取消", null)
-                .setPositiveButton("删除", (dialog, which) -> {
+                .setTitle(L10n.t("删除下载"))
+                .setMessage(L10n.fmt("将删除《%s》并同时移除已保存的音频文件，确定继续吗？", item.displayTitle()))
+                .setNegativeButton(L10n.t("取消"), null)
+                .setPositiveButton(L10n.t("删除"), (dialog, which) -> {
                     Track cur = playback.current();
                     if (cur != null && cur.isLocal() && item.localUri.equals(cur.localUri) && playback.isPlaying()) {
                         playback.toggle();
                     }
                     store.removeCompleted(item.id);
-                    Toast.makeText(this, "已删除", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, L10n.t("已删除"), Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -953,7 +1068,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         miniPlayer.setVisibility(View.VISIBLE);
         miniTitle.setText(cur.displayTitle());
         String sub = cur.author == null ? "" : cur.author;
-        if (cur.isLocal()) sub = sub + (sub.isEmpty() ? "" : " · ") + "本地音频";
+        if (cur.isLocal()) sub = sub.isEmpty() ? L10n.t("本地音频") : L10n.fmt("%s · 本地音频", sub);
         miniAuthor.setText(sub);
         miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniNext.setAlpha(playback.canNext() ? 1f : 0.35f);

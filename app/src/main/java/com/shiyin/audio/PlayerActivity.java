@@ -1,14 +1,18 @@
 package com.shiyin.audio;
 
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
-import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -28,6 +32,8 @@ import com.shiyin.audio.data.Track;
 import com.shiyin.audio.player.PlaybackController;
 import com.shiyin.audio.ui.DownloadDialogs;
 import com.shiyin.audio.util.Formats;
+import com.shiyin.audio.util.L10n;
+import com.shiyin.audio.util.Settings;
 import com.shiyin.audio.util.ShareUtils;
 
 import java.util.Objects;
@@ -37,11 +43,17 @@ public class PlayerActivity extends AppCompatActivity {
 
     private ImageView playerBg;
     private ShapeableImageView playerCover;
+    private ShapeableImageView vinylCover;
+    private View coverWrap;
+    private View vinylWrap;
     private ImageView playerBack;
     private TextView playerSource;
     private TextView playerTitle;
     private TextView playerAuthor;
     private TextView playerQuality;
+    private View playerModeBtn;
+    private ImageView playerModeIcon;
+    private TextView playerModeText;
     private SeekBar playerSeek;
     private TextView playerCurrentTime;
     private TextView playerTotalTime;
@@ -58,6 +70,8 @@ public class PlayerActivity extends AppCompatActivity {
     private boolean seekDragging = false;
     private boolean registered = false;
     private String boundKey = "";
+    private int artStyle = -1;
+    private ObjectAnimator spin;
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -85,6 +99,8 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 1.0.4: player orientation follows the preference in Settings -> 播放器界面.
+        applyOrientation();
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -101,11 +117,23 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_player);
+        L10n.apply(findViewById(R.id.playerRoot));
         bindViews();
         applyInsets();
         glassBackdrop();
         setupActions();
         refreshUi();
+    }
+
+    private void applyOrientation() {
+        int mode = Settings.playerOrientation(this);
+        if (mode == Settings.ORIENT_LANDSCAPE) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else if (mode == Settings.ORIENT_PORTRAIT) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR);
+        }
     }
 
     /** Frosted-glass backdrop: the real cover art, blurred with a hardware render effect. */
@@ -120,11 +148,17 @@ public class PlayerActivity extends AppCompatActivity {
     private void bindViews() {
         playerBg = findViewById(R.id.playerBg);
         playerCover = findViewById(R.id.playerCover);
+        vinylCover = findViewById(R.id.vinylCover);
+        coverWrap = findViewById(R.id.coverWrap);
+        vinylWrap = findViewById(R.id.vinylWrap);
         playerBack = findViewById(R.id.playerBack);
         playerSource = findViewById(R.id.playerSource);
         playerTitle = findViewById(R.id.playerTitle);
         playerAuthor = findViewById(R.id.playerAuthor);
         playerQuality = findViewById(R.id.playerQuality);
+        playerModeBtn = findViewById(R.id.playerModeBtn);
+        playerModeIcon = findViewById(R.id.playerModeIcon);
+        playerModeText = findViewById(R.id.playerModeText);
         playerSeek = findViewById(R.id.playerSeek);
         playerCurrentTime = findViewById(R.id.playerCurrentTime);
         playerTotalTime = findViewById(R.id.playerTotalTime);
@@ -142,8 +176,10 @@ public class PlayerActivity extends AppCompatActivity {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.playerRoot), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             View content = findViewById(R.id.playerContent);
-            content.setPadding(content.getPaddingLeft(), dp(8) + bars.top,
-                    content.getPaddingRight(), dp(20) + bars.bottom);
+            boolean landscape = getResources().getConfiguration().orientation
+                    == Configuration.ORIENTATION_LANDSCAPE;
+            content.setPadding(content.getPaddingLeft(), dp(landscape ? 4 : 8) + bars.top,
+                    content.getPaddingRight(), dp(landscape ? 8 : 20) + bars.bottom);
             return insets;
         });
     }
@@ -156,6 +192,15 @@ public class PlayerActivity extends AppCompatActivity {
         });
         playerNext.setOnClickListener(v -> {
             if (playback.canNext()) playback.next();
+        });
+        playerModeBtn.setOnClickListener(v -> {
+            int next = Settings.playMode(this) == Settings.PLAY_SINGLE
+                    ? Settings.PLAY_ORDER : Settings.PLAY_SINGLE;
+            Settings.setPlayMode(this, next);
+            playback.notifyModeChanged();
+            refreshUi();
+            Toast.makeText(this, L10n.t(next == Settings.PLAY_SINGLE
+                    ? "已切换为单曲循环" : "已切换为顺序播放"), Toast.LENGTH_SHORT).show();
         });
         playerDownloadBtn.setOnClickListener(v -> {
             Track cur = playback.current();
@@ -193,21 +238,72 @@ public class PlayerActivity extends AppCompatActivity {
         });
     }
 
+    // ------------------------------------------------------------------
+    // Artwork style (封面 / 唱片)
+    // ------------------------------------------------------------------
+
+    private void applyArtStyle() {
+        int style = Settings.playerStyle(this);
+        if (style == artStyle) return;
+        artStyle = style;
+        boolean vinyl = style == Settings.STYLE_VINYL;
+        coverWrap.setVisibility(vinyl ? View.GONE : View.VISIBLE);
+        vinylWrap.setVisibility(vinyl ? View.VISIBLE : View.GONE);
+        if (!vinyl) resetSpin();
+    }
+
+    private void ensureSpin() {
+        if (spin != null || vinylWrap == null) return;
+        spin = ObjectAnimator.ofFloat(vinylWrap, View.ROTATION, 0f, 360f);
+        spin.setDuration(24000L);
+        spin.setInterpolator(new LinearInterpolator());
+        spin.setRepeatCount(ValueAnimator.INFINITE);
+    }
+
+    private void resetSpin() {
+        if (spin == null) return;
+        spin.cancel();
+        if (vinylWrap != null) vinylWrap.setRotation(0f);
+    }
+
+    private void updateSpin(boolean shouldSpin) {
+        ensureSpin();
+        if (spin == null) return;
+        if (shouldSpin) {
+            if (!spin.isStarted()) {
+                spin.start();
+            } else if (spin.isPaused()) {
+                spin.resume();
+            }
+        } else if (spin.isStarted() && !spin.isPaused()) {
+            spin.pause();
+        }
+    }
+
+    private void updateModeUi() {
+        boolean single = Settings.playMode(this) == Settings.PLAY_SINGLE;
+        playerModeText.setText(L10n.t(single ? "单曲循环" : "顺序播放"));
+        playerModeIcon.setImageResource(single ? R.drawable.ic_repeat_one : R.drawable.ic_repeat);
+    }
+
     private void refreshUi() {
         Track cur = playback.current();
         if (cur == null) {
             if (!isFinishing()) finish();
             return;
         }
+        applyArtStyle();
 
         String key = cur.cacheKey() + "|" + cur.localUri + "|" + cur.cover;
         if (!Objects.equals(boundKey, key)) {
             boundKey = key;
+            resetSpin();
             playerTitle.setText(cur.displayTitle());
-            playerAuthor.setText(cur.author == null || cur.author.isEmpty() ? "未知作者" : cur.author);
+            playerAuthor.setText(cur.author == null || cur.author.isEmpty() ? L10n.t("未知作者") : cur.author);
             String cover = cur.cover == null ? "" : cur.cover;
             if (cover.isEmpty()) {
                 playerCover.setImageResource(R.drawable.bg_cover_placeholder);
+                vinylCover.setImageResource(R.drawable.bg_cover_placeholder);
                 playerBg.setImageDrawable(null);
             } else {
                 Glide.with(this).load(cover)
@@ -220,17 +316,23 @@ public class PlayerActivity extends AppCompatActivity {
                         .placeholder(R.drawable.bg_cover_placeholder)
                         .error(R.drawable.bg_cover_placeholder)
                         .centerCrop()
+                        .transition(DrawableTransitionOptions.withCrossFade(220))
+                        .into(vinylCover);
+                Glide.with(this).load(cover)
+                        .placeholder(R.drawable.bg_cover_placeholder)
+                        .error(R.drawable.bg_cover_placeholder)
+                        .centerCrop()
                         .into(playerBg);
             }
             if (cur.isLocal()) {
-                playerDownloadText.setText("分享音频");
+                playerDownloadText.setText(L10n.t("分享音频"));
                 playerDownloadIcon.setImageResource(R.drawable.ic_share);
-                playerHint.setText("本地音频 · 已保存到设置里的保存位置");
+                playerHint.setText(L10n.t("本地音频 · 已保存到设置里的保存位置"));
                 playerHint.setTextColor(getColor(R.color.text_secondary));
             } else {
-                playerDownloadText.setText("下载音频");
+                playerDownloadText.setText(L10n.t("下载音频"));
                 playerDownloadIcon.setImageResource(R.drawable.ic_download);
-                playerHint.setText("M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）");
+                playerHint.setText(L10n.t("M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）"));
                 playerHint.setTextColor(getColor(R.color.text_tertiary));
             }
         }
@@ -244,7 +346,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         String quality;
         if (state == PlaybackController.State.ERROR) {
-            quality = "播放失败 · 点播放按钮重试";
+            quality = L10n.t("播放失败 · 点播放按钮重试");
             playerQuality.setTextColor(getColor(R.color.danger));
         } else {
             quality = playback.getCurrentAudioLabel();
@@ -253,8 +355,10 @@ public class PlayerActivity extends AppCompatActivity {
         playerQuality.setText(quality);
 
         String source = playback.getCurrentSourceLabel();
-        playerSource.setText(source == null || source.isEmpty() ? "B站音源" : source);
+        playerSource.setText(source == null || source.isEmpty() ? L10n.t("B站音源") : source);
 
+        updateModeUi();
+        updateSpin(artStyle == Settings.STYLE_VINYL && playing && state != PlaybackController.State.ERROR);
         updateProgress();
     }
 
@@ -292,6 +396,12 @@ public class PlayerActivity extends AppCompatActivity {
             playback.removeListener(listener);
             registered = false;
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (spin != null) spin.cancel();
+        super.onDestroy();
     }
 
     private int dp(int value) {

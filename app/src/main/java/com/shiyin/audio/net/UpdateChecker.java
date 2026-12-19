@@ -1,5 +1,6 @@
 package com.shiyin.audio.net;
 
+import com.shiyin.audio.util.L10n;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -65,7 +66,7 @@ public final class UpdateChecker {
 
     public static void check(Callback callback) {
         if (OWNER == null || OWNER.isEmpty() || REPO == null || REPO.isEmpty()) {
-            MAIN.post(() -> callback.onResult(null, "尚未配置更新仓库地址"));
+            MAIN.post(() -> callback.onResult(null, L10n.t("尚未配置更新仓库地址")));
             return;
         }
         new Thread(() -> {
@@ -94,7 +95,7 @@ public final class UpdateChecker {
         String body = get(API_URL, "application/vnd.github+json");
         JSONObject json = new JSONObject(body);
         String tag = json.optString("tag_name", "");
-        if (tag.isEmpty()) throw new IllegalStateException("返回数据缺少版本号");
+        if (tag.isEmpty()) throw new IllegalStateException(L10n.t("返回数据缺少版本号"));
         String notes = json.optString("body", "");
         String pageUrl = json.optString("html_url", REPO_URL + "/releases");
         String apkUrl = null;
@@ -117,7 +118,7 @@ public final class UpdateChecker {
         String body = get(RAW_URL, "application/json");
         JSONObject json = new JSONObject(body);
         String version = json.optString("version", "");
-        if (version.isEmpty()) throw new IllegalStateException("update.json 缺少 version");
+        if (version.isEmpty()) throw new IllegalStateException(L10n.t("update.json 缺少 version"));
         String notes = json.optString("notes", "");
         String pageUrl = json.optString("page", REPO_URL + "/releases");
         String apk = json.optString("apk", "");
@@ -177,10 +178,10 @@ public final class UpdateChecker {
         String message = e.getMessage();
         if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
         if (message.contains("Unable to resolve host") || message.contains("Failed to connect")) {
-            return "网络不可用，请检查网络或代理设置";
+            return L10n.t("网络不可用，请检查网络或代理设置");
         }
-        if (message.contains("HTTP 404")) return "仓库或 Release 还不存在";
-        if (message.contains("HTTP 403")) return "GitHub 接口访问受限，请稍后再试";
-        return "检测失败：" + message;
+        if (message.contains("HTTP 404")) return L10n.t("仓库或 Release 还不存在");
+        if (message.contains("HTTP 403")) return L10n.t("GitHub 接口访问受限，请稍后再试");
+        return L10n.fmt("检测失败：%s", message);
     }
 }

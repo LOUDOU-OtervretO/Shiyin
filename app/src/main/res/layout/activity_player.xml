@@ -55,7 +55,7 @@
                     android:focusable="true"
                     android:padding="9dp"
                     android:src="@drawable/ic_arrow_back"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -85,42 +85,72 @@
                     android:textStyle="bold" />
             </FrameLayout>
 
-            <!-- Cover -->
+            <!-- Cover / vinyl -->
             <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="292dp"
-                android:layout_marginTop="10dp">
+                android:layout_height="288dp"
+                android:layout_marginTop="6dp">
 
-                <View
-                    android:layout_width="250dp"
-                    android:layout_height="250dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_now_playing_badge" />
-
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/playerCover"
+                <FrameLayout
+                    android:id="@+id/coverWrap"
                     android:layout_width="264dp"
                     android:layout_height="264dp"
+                    android:layout_gravity="center">
+
+                    <View
+                        android:layout_width="236dp"
+                        android:layout_height="236dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_now_playing_badge" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/playerCover"
+                        android:layout_width="248dp"
+                        android:layout_height="248dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_cover_placeholder"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/CoverShapeLarge"
+                        app:srcCompat="@drawable/bg_cover_placeholder" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/vinylWrap"
+                    android:layout_width="282dp"
+                    android:layout_height="282dp"
                     android:layout_gravity="center"
-                    android:background="@drawable/bg_cover_placeholder"
-                    android:contentDescription="@null"
-                    android:scaleType="centerCrop"
-                    app:shapeAppearanceOverlay="@style/CoverShapeLarge"
-                    app:srcCompat="@drawable/bg_cover_placeholder" />
+                    android:visibility="gone">
+
+                    <com.shiyin.audio.ui.VinylDiscView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/vinylCover"
+                        android:layout_width="144dp"
+                        android:layout_height="144dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_cover_placeholder"
+                        android:contentDescription="@null"
+                        android:scaleType="centerCrop"
+                        app:shapeAppearanceOverlay="@style/CoverShapeCircle"
+                        app:srcCompat="@drawable/bg_cover_placeholder" />
+                </FrameLayout>
             </FrameLayout>
 
             <TextView
                 android:id="@+id/playerTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="6dp"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:lineSpacingExtra="2dp"
                 android:maxLines="2"
                 android:text="歌曲标题"
                 android:textColor="@color/text_primary"
-                android:textSize="21sp"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -135,29 +165,70 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
-            <TextView
-                android:id="@+id/playerQuality"
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_badge"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="1"
-                android:paddingLeft="13dp"
-                android:paddingTop="6dp"
-                android:paddingRight="13dp"
-                android:paddingBottom="6dp"
-                android:text="正在解析 B 站音源…"
-                android:textColor="@color/accent"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/playerQuality"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:paddingLeft="13dp"
+                    android:paddingTop="6dp"
+                    android:paddingRight="13dp"
+                    android:paddingBottom="6dp"
+                    android:text="正在解析 B 站音源…"
+                    android:textColor="@color/accent"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/playerModeBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="11dp"
+                    android:paddingTop="6dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="6dp">
+
+                    <ImageView
+                        android:id="@+id/playerModeIcon"
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_repeat"
+                        app:tint="@color/accent" />
+
+                    <TextView
+                        android:id="@+id/playerModeText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="顺序播放"
+                        android:textColor="@color/accent_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- Seek -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="10dp"
                 android:orientation="vertical"
                 android:paddingLeft="4dp"
                 android:paddingRight="4dp">
@@ -216,7 +287,7 @@
                     android:focusable="true"
                     android:padding="12dp"
                     android:src="@drawable/ic_skip_previous"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_primary" />
 
                 <FrameLayout
                     android:id="@+id/playerPlayWrap"
@@ -248,7 +319,7 @@
                     android:focusable="true"
                     android:padding="12dp"
                     android:src="@drawable/ic_skip_next"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_primary" />
             </LinearLayout>
 
             <!-- Main action -->
@@ -256,7 +327,7 @@
                 android:id="@+id/playerDownloadBtn"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="18dp"
+                android:layout_marginTop="12dp"
                 android:layout_marginLeft="8dp"
                 android:layout_marginRight="8dp"
                 android:background="@drawable/bg_button_primary"
@@ -288,7 +359,7 @@
                 android:id="@+id/playerHint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:ellipsize="middle"
                 android:gravity="center"
                 android:maxLines="1"

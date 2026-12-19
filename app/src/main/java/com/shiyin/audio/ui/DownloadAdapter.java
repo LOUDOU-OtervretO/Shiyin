@@ -1,5 +1,6 @@
 package com.shiyin.audio.ui;
 
+import com.shiyin.audio.util.L10n;
 import android.content.res.ColorStateList;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -99,13 +100,13 @@ public class DownloadAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         h.title.setText(item.title);
         boolean failed = item.isFailed();
         if (failed) {
-            h.phase.setText("下载失败 · 点右侧移除");
+            h.phase.setText(L10n.t("下载失败 · 点右侧移除"));
             h.phase.setTextColor(h.itemView.getContext().getColor(R.color.danger));
             h.progress.setProgressTintList(ColorStateList.valueOf(h.itemView.getContext().getColor(R.color.danger)));
             h.error.setVisibility(View.VISIBLE);
-            h.error.setText(item.error == null || item.error.isEmpty() ? "下载失败，请重试" : item.error);
+            h.error.setText(item.error == null || item.error.isEmpty() ? L10n.t("下载失败，请重试") : item.error);
         } else {
-            String p = item.phase == null ? "" : item.phase;
+            String p = L10n.phase(item.phase == null ? "" : item.phase);
             if (!p.contains("%") && item.progress > 0) p = p + " " + item.progress + "%";
             h.phase.setText(p);
             h.phase.setTextColor(h.itemView.getContext().getColor(R.color.accent_text));
@@ -124,11 +125,11 @@ public class DownloadAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         h.title.setTextColor(h.itemView.getContext().getColor(current ? R.color.accent_text : R.color.text_primary));
 
         // Derive the tag from the format enum so every export format is labelled correctly.
-        String fmt = MusicFormat.fromLabel(item.format).title.replace(" · ", " ").replace("原始直取", "原始");
+        String fmt = L10n.t(MusicFormat.fromLabel(item.format).title).replace(" · ", " ");
         String meta = fmt + " · " + Formats.bytes(item.sizeBytes);
         if (item.author != null && !item.author.isEmpty()) meta += " · " + item.author;
         h.meta.setText(meta);
-        h.path.setText("Music/Shiyin/" + (item.displayName == null || item.displayName.isEmpty()
+        h.path.setText("Music/AbuMusic/" + (item.displayName == null || item.displayName.isEmpty()
                 ? "audio." + MusicFormat.fromLabel(item.format).extension : item.displayName));
 
         h.eqBadge.setVisibility(current ? View.VISIBLE : View.GONE);
@@ -177,6 +178,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             error = itemView.findViewById(R.id.activeError);
             progress = itemView.findViewById(R.id.activeProgress);
             action = itemView.findViewById(R.id.activeAction);
+            L10n.apply(itemView);
         }
     }
 
@@ -202,6 +204,7 @@ public class DownloadAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
             path = itemView.findViewById(R.id.downloadPath);
             share = itemView.findViewById(R.id.downloadShare);
             delete = itemView.findViewById(R.id.downloadDelete);
+            L10n.apply(itemView);
         }
     }
 }

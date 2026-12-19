@@ -63,7 +63,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="sans-serif-black"
                             android:letterSpacing="0.03"
-                            android:text="拾音"
+                            android:text="阿布音乐库"
                             android:textColor="@color/text_primary"
                             android:textSize="25sp" />
 
@@ -71,7 +71,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="BiliAudio · 听见喜欢，留住声音"
+                            android:text="Abu Music · 听见喜欢，留住声音"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -494,7 +494,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
-                            android:text="保存位置：系统音乐 / Music / Shiyin"
+                            android:text="保存位置：系统音乐 / Music / AbuMusic"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -621,7 +621,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="外观 · 存储 · 版本与更新"
+                    android:text="外观 · 语言 · 播放 · 存储 · 版本与更新"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
@@ -737,6 +737,391 @@
                     </LinearLayout>
                 </LinearLayout>
 
+                                <!-- ============ 语言 ============ -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginLeft="6dp"
+                    android:letterSpacing="0.08"
+                    android:text="语言"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:background="@drawable/bg_download_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_ghost">
+
+                            <ImageView
+                                android:layout_width="19dp"
+                                android:layout_height="19dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_language"
+                                app:tint="@color/accent_blue" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="显示语言"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/langSummary"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="简体中文"
+                                android:textColor="@color/text_tertiary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/langGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_option"
+                        android:orientation="horizontal"
+                        android:padding="4dp">
+
+                        <TextView
+                            android:id="@+id/langCn"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="简体中文"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/langTw"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="2dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="繁體中文"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/langEn"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="2dp"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="English"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- ============ 播放与播放器 ============ -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginLeft="6dp"
+                    android:letterSpacing="0.08"
+                    android:text="播放"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:background="@drawable/bg_download_card"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/bgPlayRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <FrameLayout
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_circle_ghost">
+
+                            <ImageView
+                                android:layout_width="19dp"
+                                android:layout_height="19dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_headphones"
+                                app:tint="@color/accent" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="后台播放"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/bgPlayValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="离开应用或锁屏后继续播放"
+                                android:textColor="@color/text_tertiary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/bgPlaySwitch"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="后台播放" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginLeft="16dp"
+                        android:layout_marginRight="16dp"
+                        android:background="@color/glass_hairline" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <FrameLayout
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_circle_ghost">
+
+                                <ImageView
+                                    android:layout_width="19dp"
+                                    android:layout_height="19dp"
+                                    android:layout_gravity="center"
+                                    android:contentDescription="@null"
+                                    android:src="@drawable/ic_play"
+                                    app:tint="@color/accent_blue" />
+                            </FrameLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="播放器界面"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="播放页的屏幕方向、封面样式与播放模式"
+                                    android:textColor="@color/text_tertiary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="16dp"
+                            android:layout_marginLeft="2dp"
+                            android:text="屏幕方向"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/orientGroup"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_option"
+                            android:orientation="horizontal"
+                            android:padding="4dp">
+
+                            <TextView
+                                android:id="@+id/orientAuto"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="自动"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/orientLand"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="2dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="默认横屏"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/orientPort"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="2dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="默认竖屏"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginLeft="2dp"
+                            android:text="封面样式"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/styleGroup"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_option"
+                            android:orientation="horizontal"
+                            android:padding="4dp">
+
+                            <TextView
+                                android:id="@+id/styleCover"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="封面"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/styleVinyl"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="2dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="唱片"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginLeft="2dp"
+                            android:text="播放模式"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/modeGroup"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_option"
+                            android:orientation="horizontal"
+                            android:padding="4dp">
+
+                            <TextView
+                                android:id="@+id/modeOrder"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="顺序播放"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/modeSingle"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="2dp"
+                                android:layout_weight="1"
+                                android:gravity="center"
+                                android:text="单曲循环"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
                 <!-- ============ 存储 ============ -->
                 <TextView
                     android:layout_width="wrap_content"
@@ -803,7 +1188,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="middle"
                                 android:maxLines="1"
-                                android:text="Music / Shiyin"
+                                android:text="Music / AbuMusic"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -848,7 +1233,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="8dp"
-                            android:text="Music/Shiyin"
+                            android:text="Music/AbuMusic"
                             android:textColor="@color/text_tertiary"
                             android:textSize="11sp" />
                     </LinearLayout>
@@ -918,7 +1303,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="当前版本 1.0.3"
+                                android:text="当前版本 1.0.4"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -983,7 +1368,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="1.0.1 液态玻璃界面 · 新增设置页"
+                                android:text="1.0.4 软件更名为「阿布音乐库」"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1038,7 +1423,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="GitHub 项目主页"
+                                android:text="开源作者 LOUDOU-OtervretO"
                                 android:textColor="@color/text_primary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -1050,7 +1435,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="middle"
                                 android:maxLines="1"
-                                android:text="查看源码、更新与问题反馈"
+                                android:text="GitHub 图标 · 查看源码、更新与问题反馈"
                                 android:textColor="@color/text_tertiary"
                                 android:textSize="11sp" />
                         </LinearLayout>
@@ -1135,7 +1520,7 @@
                     android:layout_marginTop="22dp"
                     android:gravity="center"
                     android:lineSpacingExtra="3dp"
-                    android:text="拾音 1.0.3 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
+                    android:text="阿布音乐库 1.0.4 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp" />
             </LinearLayout>
@@ -1221,7 +1606,7 @@
             android:focusable="true"
             android:padding="10dp"
             android:src="@drawable/ic_play"
-            app:tint="@color/white" />
+            app:tint="@color/text_primary" />
 
         <ImageView
             android:id="@+id/miniNext"
@@ -1240,9 +1625,9 @@
     <!-- ============================ BOTTOM NAV (liquid glass) ============================ -->
     <com.shiyin.audio.ui.LiquidNavView
         android:id="@+id/bottomNav"
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="64dp"
-        android:layout_gravity="bottom"
+        android:layout_gravity="bottom|center_horizontal"
         android:layout_marginLeft="16dp"
         android:layout_marginRight="16dp"
         android:layout_marginBottom="12dp"
@@ -1250,7 +1635,7 @@
 
         <LinearLayout
             android:id="@+id/navSearch"
-            android:layout_width="0dp"
+            android:layout_width="84dp"
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="horizontal">
@@ -1265,6 +1650,8 @@
             <TextView
                 android:id="@+id/navSearchText"
                 android:layout_width="wrap_content"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:text="搜索"
@@ -1274,7 +1661,7 @@
 
         <LinearLayout
             android:id="@+id/navDownloads"
-            android:layout_width="0dp"
+            android:layout_width="84dp"
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="horizontal">
@@ -1289,6 +1676,8 @@
             <TextView
                 android:id="@+id/navDownloadsText"
                 android:layout_width="wrap_content"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:text="下载"
@@ -1316,7 +1705,7 @@
 
         <LinearLayout
             android:id="@+id/navSettings"
-            android:layout_width="0dp"
+            android:layout_width="84dp"
             android:layout_height="match_parent"
             android:gravity="center"
             android:orientation="horizontal">
@@ -1331,6 +1720,8 @@
             <TextView
                 android:id="@+id/navSettingsText"
                 android:layout_width="wrap_content"
+                android:maxLines="1"
+                android:singleLine="true"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="7dp"
                 android:text="设置"

@@ -30,11 +30,11 @@ public final class ShareUtils {
             send.putExtra(Intent.EXTRA_STREAM, uri);
             if (title != null && !title.isEmpty()) send.putExtra(Intent.EXTRA_SUBJECT, title);
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            Intent chooser = Intent.createChooser(send, "分享音频");
+            Intent chooser = Intent.createChooser(send, L10n.t("分享音频"));
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(chooser);
         } catch (Exception e) {
-            Toast.makeText(context, "无法分享该文件", Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, L10n.t("无法分享该文件"), Toast.LENGTH_SHORT).show();
         }
     }
 }

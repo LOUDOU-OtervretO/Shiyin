@@ -1,5 +1,6 @@
 package com.shiyin.audio.net;
 
+import com.shiyin.audio.util.L10n;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -224,7 +225,7 @@ public final class BiliApi {
     public SearchResult search(String keyword, int page) throws IOException, BiliException {
         if (!warmed && !warming) ensureWarm();
         HttpUrl url = HttpUrl.parse("https://api.bilibili.com/x/web-interface/search/type");
-        if (url == null) throw new BiliException("接口地址无效");
+        if (url == null) throw new BiliException(L10n.t("接口地址无效"));
         HttpUrl built = url.newBuilder()
                 .addQueryParameter("search_type", "video")
                 .addQueryParameter("keyword", keyword)
@@ -291,19 +292,19 @@ public final class BiliApi {
                         resetSession();
                         continue;
                     }
-                    throw new BiliException("B站搜索接口暂时限制了访问，请稍后再试");
+                    throw new BiliException(L10n.t("B站搜索接口暂时限制了访问，请稍后再试"));
                 }
                 if (!resp.isSuccessful()) {
-                    throw new BiliException("B站搜索接口请求失败（HTTP " + resp.code() + "）");
+                    throw new BiliException(L10n.fmt("B站搜索接口请求失败（HTTP %d）", resp.code()));
                 }
                 try {
                     return new JSONObject(text);
                 } catch (Exception e) {
-                    throw new BiliException("B站返回了无法解析的数据，请稍后再试");
+                    throw new BiliException(L10n.t("B站返回了无法解析的数据，请稍后再试"));
                 }
             }
         }
-        throw new BiliException("B站搜索接口暂时限制了访问，请稍后再试");
+        throw new BiliException(L10n.t("B站搜索接口暂时限制了访问，请稍后再试"));
     }
 
     private long optLong(Object v) {
@@ -446,7 +447,7 @@ public final class BiliApi {
             throw new BiliException(friendlyCode(code, root.optString("message", "")));
         }
         JSONObject data = root.optJSONObject("data");
-        if (data == null) throw new BiliException("没有找到该视频的详情");
+        if (data == null) throw new BiliException(L10n.t("没有找到该视频的详情"));
         return data;
     }
 
@@ -476,7 +477,7 @@ public final class BiliApi {
                 applyView(track, fetchView(track.bvid));
             }
         }
-        if (track.cid <= 0L) throw new BiliException("该视频没有可播放的音轨");
+        if (track.cid <= 0L) throw new BiliException(L10n.t("该视频没有可播放的音轨"));
 
         int duration = track.durationSeconds;
         ResolvedMedia media = requestPlayUrl(track.bvid, track.cid, duration);
@@ -548,7 +549,7 @@ public final class BiliApi {
             throw new BiliException(friendlyCode(code, root.optString("message", "")));
         }
         JSONObject data = root.optJSONObject("data");
-        if (data == null) throw new BiliException("没有获取到可播放的音频流");
+        if (data == null) throw new BiliException(L10n.t("没有获取到可播放的音频流"));
 
         ResolvedMedia result = new ResolvedMedia();
         result.cid = cid;
@@ -580,9 +581,9 @@ public final class BiliApi {
         }
         JSONObject data = root.optJSONObject("data");
         JSONArray durls = data == null ? null : data.optJSONArray("durl");
-        if (durls == null || durls.length() == 0) throw new BiliException("没有找到可下载的视频流");
+        if (durls == null || durls.length() == 0) throw new BiliException(L10n.t("没有找到可下载的视频流"));
         JSONObject first = durls.optJSONObject(0);
-        if (first == null) throw new BiliException("没有找到可下载的视频流");
+        if (first == null) throw new BiliException(L10n.t("没有找到可下载的视频流"));
         AudioStream s = new AudioStream();
         s.url = Formats.normalizeUrl(first.optString("url", ""));
         s.backupUrl = firstString(first.optJSONArray("backup_url"));
@@ -590,7 +591,7 @@ public final class BiliApi {
         s.mimeType = "video/mp4";
         s.qualityLabel = "视频合并流";
         s.direct = false;
-        if (s.url.isEmpty()) throw new BiliException("没有找到可下载的视频地址");
+        if (s.url.isEmpty()) throw new BiliException(L10n.t("没有找到可下载的视频地址"));
         return s;
     }
 
@@ -694,19 +695,19 @@ public final class BiliApi {
                         resetSession();
                         continue;
                     }
-                    throw new BiliException("B站接口暂时限制了访问，请稍后再试");
+                    throw new BiliException(L10n.t("B站接口暂时限制了访问，请稍后再试"));
                 }
                 if (!resp.isSuccessful()) {
-                    throw new BiliException("B站接口请求失败（HTTP " + resp.code() + "）");
+                    throw new BiliException(L10n.fmt("B站接口请求失败（HTTP %d）", resp.code()));
                 }
                 try {
                     return new JSONObject(text);
                 } catch (Exception e) {
-                    throw new BiliException("B站返回了无法解析的数据，请稍后再试");
+                    throw new BiliException(L10n.t("B站返回了无法解析的数据，请稍后再试"));
                 }
             }
         }
-        throw new BiliException("B站接口暂时限制了访问，请稍后再试");
+        throw new BiliException(L10n.t("B站接口暂时限制了访问，请稍后再试"));
     }
 
     private static String enc(String s) {
@@ -729,31 +730,31 @@ public final class BiliApi {
             case -400:
             case 62002:
             case 62004:
-                return "视频不存在、已失效或暂不可见";
+                return L10n.t("视频不存在、已失效或暂不可见");
             case -403:
             case 62012:
-                return "该视频暂时无法访问（可能为充电专属或地区限制）";
+                return L10n.t("该视频暂时无法访问（可能为充电专属或地区限制）");
             case -10403:
-                return "该音源需要登录或大会员权限，暂时无法获取";
+                return L10n.t("该音源需要登录或大会员权限，暂时无法获取");
             case 87007:
             case 87008:
-                return "该视频为充电专属或付费内容，无法获取音频";
+                return L10n.t("该视频为充电专属或付费内容，无法获取音频");
             default:
                 String m = msg == null ? "" : msg.trim();
-                if (!m.isEmpty()) return "B站接口提示：" + m;
-                return "B站接口返回错误（" + code + "）";
+                if (!m.isEmpty()) return L10n.fmt("B站接口提示：%s", m);
+                return L10n.fmt("B站接口返回错误（%s）", String.valueOf(code));
         }
     }
 
     public static String messageOf(Throwable e) {
         if (e instanceof BiliException) {
             String m = e.getMessage();
-            return m == null || m.isEmpty() ? "操作失败，请稍后重试" : m;
+            return m == null || m.isEmpty() ? L10n.t("操作失败，请稍后重试") : m;
         }
-        if (e instanceof UnknownHostException) return "网络不可用，请检查网络连接";
-        if (e instanceof SocketTimeoutException) return "请求超时，请检查网络后重试";
-        if (e instanceof IOException) return "网络请求失败，请检查网络后重试";
+        if (e instanceof UnknownHostException) return L10n.t("网络不可用，请检查网络连接");
+        if (e instanceof SocketTimeoutException) return L10n.t("请求超时，请检查网络后重试");
+        if (e instanceof IOException) return L10n.t("网络请求失败，请检查网络后重试");
         String m = e.getMessage();
-        return m == null || m.isEmpty() ? "操作失败，请稍后重试" : m;
+        return m == null || m.isEmpty() ? L10n.t("操作失败，请稍后重试") : m;
     }
 }

@@ -1,14 +1,17 @@
-# 拾音 · BiliAudio
+# 阿布音乐库 · Abu Music
 
-> 从 B 站视频里，把声音留下来。
+> 原名「拾音 · BiliAudio」—— 从 B 站视频里，把声音留下来。
 
 一个不跳转任何外部 App 的 Android 音频工具：在应用内搜索 B 站视频 → 像音乐软件一样逐行展示封面与标题 → 点开即听 → 需要时把音频存成 **M4A / MP3 320K / FLAC / WAV**。
 
 - 语言：Java + Android Views（不依赖 Kotlin / Compose）
 - 播放器：AndroidX Media3 ExoPlayer
 - 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC / PCM 编码器），全程在 App 内完成
-- 版本：1.0.3（versionCode 4），minSdk 26 / targetSdk 35
+- 版本：1.0.4（versionCode 5），minSdk 26 / targetSdk 35
+- 开源作者：LOUDOU-OtervretO
 - 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
+
+> 仓库地址沿用 `LOUDOU-OtervretO/Shiyin`，包名仍为 `com.shiyin.audio`；应用显示名自 1.0.4 起为「阿布音乐库」。
 
 ---
 
@@ -16,12 +19,13 @@
 
 | 模块 | 说明 |
 | --- | --- |
-| 搜索 | 调用 B 站公开 Web 搜索接口，翻页加载，最多 30 条 / 页 |
-| 列表 | 封面 + 标题 + 作者 + 时长 + 播放量，正在播放的曲目高亮并显示均衡器动效 |
-| 播放 | 直接取 DASH 音频流（AAC / FLAC），192K / 132K / 64K 自适应最高可用 |
+| 搜索 | 调用 B 站公开 Web 搜索接口，翻页加载，最多 30 条 / 页，自动记录本地搜索历史 |
+| 列表 | 封面 + 标题 + 作者 + 时长 + 播放量，正在播放的曲目高亮并显示均衡器动效，多 P / 合集显示分页标记 |
+| 播放 | 直接取 DASH 音频流（AAC / FLAC），192K / 132K / 64K 自适应最高可用；支持顺序播放 / 单曲循环 |
+| 播放页 | 封面 / 唱片两种样式（黑胶唱片随播放旋转、暂停即停），横竖屏自适应，可选自动 / 默认横屏 / 默认竖屏 |
 | 下载 | ① M4A 直取（无损重封装，带标准时长与标签）② MP3 320K ③ FLAC ④ WAV (PCM 16bit)（后三者由 FFmpeg 转码） |
-| 本地库 | 下载完成的曲目可离线播放、分享、删除；文件同步到系统音乐库 |
-| 设置 | 主题（跟随系统 / 浅色 / 深色）、文件保存位置（默认 `Music/Shiyin`，可改任意文件夹）、更新日志、检测更新 |
+| 本地库 | 下载完成的曲目可离线播放、分享、删除；文件同步到系统音乐库 `Music/AbuMusic` |
+| 设置 | 主题（跟随系统 / 浅色 / 深色）、显示语言（简体中文 / 繁體中文 / English）、后台播放开关、播放器界面（方向 / 样式 / 模式）、文件保存位置、更新日志、检测更新、开源作者入口 |
 | 更新 | 通过 GitHub Releases 检查新版本，一键跳到下载页 |
 
 **音源策略**：优先直接提取 B 站独立音频流；若该视频没有独立音轨，才回退为下载视频流并用内置 FFmpeg 提取音频——不会跳转格式工厂之类的外部转换工具。
@@ -29,6 +33,8 @@
 ## 界面
 
 1.0.1 起整套界面改为参考 iOS 设计语言的**液态玻璃（Liquid Glass）**：半透明磨砂面板、1dp 高光描边、顶部反光渐变，底层是随主题变化的三色极光背景。浅色 / 深色两套配色由 `values/` 与 `values-night/` 提供，运行时可切换。
+
+1.0.4 起底部导航固定为「宽 260dp、居中悬浮」的胶囊，单格按钮固定 1.5 : 1 宽高比，平板上不再随屏幕宽度拉伸；播放页横屏采用左右分栏（左唱片 / 封面，右信息与控件）。应用图标为白底五线谱徽章 Q 版角色图标。
 
 ## 构建
 
@@ -63,14 +69,15 @@ shiyin.keyPassword=******
 ```
 app/src/main/java/com/shiyin/audio/
 ├── MainActivity.java          搜索 / 下载 / 设置三个页面的宿主
-├── PlayerActivity.java        播放页（封面虚化背景 + 液态玻璃控件）
+├── PlayerActivity.java        播放页（封面虚化背景 + 液态玻璃控件 + 黑胶唱片动画）
 ├── net/BiliApi.java           B 站公开接口封装（搜索 / 详情 / playurl）
 ├── net/UpdateChecker.java     GitHub Releases 更新检查
-├── player/PlaybackController  ExoPlayer 播放队列与状态
+├── player/PlaybackController  ExoPlayer 播放队列与状态（含顺序 / 单曲循环）
 ├── download/DownloadService   前台服务：拉流、转码、写入媒体库
 ├── data/                      Track / DownloadItem / DownloadStore / Changelog
-├── ui/                        Adapter、自定义 View、弹窗
-└── util/                      Formats / Settings / ShareUtils
+├── ui/                        Adapter、LiquidNavView、VinylDiscView、弹窗
+└── util/                      Formats / Settings / L10n / ShareUtils
+app/src/main/assets/i18n/      运行时语言词典（en.tsv / zh_tw.tsv）
 ```
 
 ## 免责声明

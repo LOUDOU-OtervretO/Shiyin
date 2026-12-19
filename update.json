@@ -1,6 +1,6 @@
 {
-  "version": "1.0.3",
-  "notes": "1.0.3：底部液态玻璃导航显示优化 —— 磨砂颗粒、高光、描边与内阴影，页面底部渐隐，按住拖动更有立体感。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.3",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.3/Shiyin-1.0.3.apk"
+  "version": "1.0.4",
+  "notes": "1.0.4：软件更名为「阿布音乐库」，启用全新白底角色图标；新增语言切换（简体中文 / 繁體中文 / English）、后台播放开关、播放页唱片样式与横竖屏切换、顺序播放 / 单曲循环；底部导航固定居中、单格 1.5:1 适配平板；默认下载目录改为 Music/AbuMusic。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.4",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.4/AbuMusic-1.0.4.apk"
 }

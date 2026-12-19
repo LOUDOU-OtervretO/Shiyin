@@ -1,0 +1,232 @@
+保存位置已切换	Save location updated
+已从历史中移除「%s」	Removed “%s” from history
+已恢复默认保存位置	Restored the default save location
+当前版本 %s	Current version %s
+阿布音乐库 %s（%d）· 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music %s (%d) · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
+浅色（Liquid Glass 亮色）	Light (Liquid Glass)
+深色	Dark
+跟随系统	System
+显示语言已切换	Display language changed
+无法打开文件夹选择器：%s	Cannot open the folder picker: %s
+存储根目录	Storage root
+自选文件夹 · %s	Custom folder · %s
+自选文件夹	Custom folder
+正在检测…	Checking…
+检测失败	Check failed
+%s\n\n可以到 GitHub 项目主页手动查看最新版本。	%s\n\nYou can check the latest version manually on the GitHub project page.
+关闭	Close
+打开发布页	Open releases
+已是最新版本	You're up to date
+当前 %s 已经是最新版本。	Version %s is already the latest.
+好	OK
+（该版本没有填写更新说明）	(No release notes were provided for this version.)
+发现新版本 %s	New version %s available
+稍后	Later
+下载新版	Download update
+更新日志	Changelog
+知道了	Got it
+开源许可与免责声明	Open-source license & disclaimer
+阿布音乐库（Abu Music，原名拾音 BiliAudio）由开源作者 LOUDOU-OtervretO 开发，以 MIT 协议开源，与哔哩哔哩官方无任何关联。\n\n本应用仅解析 B 站公开接口返回的音频流，不登录、不破解、不绕过任何付费或加密机制。下载内容请仅用于个人学习与有权保存的备份，请勿二次上传、传播或商用。\n\n第三方组件：\n· AndroidX / Media3 / Material Components / OkHttp — Apache-2.0\n· Glide — BSD-3-Clause + Apache-2.0\n· FFmpegKit（ffmpeg-kit-audio）— LGPL-3.0，内含 FFmpeg。相关库以独立动态库形式打包，可自行替换；源码见项目 THIRD_PARTY_NOTICES.md。	Abu Music (formerly Shiyin / BiliAudio) is developed by open-source author LOUDOU-OtervretO under the MIT license and is not affiliated with Bilibili in any way.\n\nThis app only parses audio streams returned by Bilibili's public API. It does not log in, crack, or bypass any paid or encrypted mechanism. Please use downloaded content only for personal study and backups you have the right to keep; do not re-upload, redistribute or use it commercially.\n\nThird-party components:\n· AndroidX / Media3 / Material Components / OkHttp — Apache-2.0\n· Glide — BSD-3-Clause + Apache-2.0\n· FFmpegKit (ffmpeg-kit-audio) — LGPL-3.0, includes FFmpeg. These libraries are packaged as separate dynamic libraries and can be replaced; see THIRD_PARTY_NOTICES.md in the project.
+没有可用的浏览器	No browser available
+发现音乐	Discover Music
+搜索你喜欢的歌曲、歌手或 UP 主	Search for songs, artists or creators you like
+搜点什么好呢	What should we listen to?
+输入歌曲或歌手名，从 B 站找到喜欢的声音\n也可以点上面的热门词试试	Type a song or artist to find something you like on Bilibili\nOr tap a trending keyword above
+输入关键词搜索，或从下方历史记录继续	Type a keyword to search, or continue from your history below
+先输入歌曲、歌手或 UP 主名字	Enter a song, artist or creator name first
+正在搜索 B 站…	Searching Bilibili…
+已加载 %d 首 · 点歌曲行即可播放	Loaded %d tracks · Tap a row to play
+没有找到相关视频	No matching videos found
+换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天	Try another keyword, e.g. “artist + song”\nFor example: Jay Chou Sunny Day
+换个关键词	Try another keyword
+已找到 %d 首 · 点歌曲行即可播放	Found %d tracks · Tap a row to play
+请检查网络后重试	Please check your network and try again
+加载更多失败：%s	Failed to load more: %s
+搜索失败	Search failed
+%s\n检查网络后再试一次	%s\nCheck your network and try again
+重新搜索	Search again
+%d 首歌曲 · %s	%d songs · %s
+ · %d 个下载中	 · %d downloading
+删除下载	Delete download
+将删除《%s》并同时移除已保存的音频文件，确定继续吗？	This will delete “%s” and remove the saved audio file. Continue?
+取消	Cancel
+删除	Delete
+已删除	Deleted
+本地音频	Local audio
+%s · 本地音频	%s · Local audio
+未知作者	Unknown artist
+分享音频	Share audio
+本地音频 · 已保存到设置里的保存位置	Local audio · saved to the location set in Settings
+下载音频	Download audio
+M4A 直取 · MP3 320K · FLAC · WAV（内置 FFmpeg 开源插件）	M4A direct · MP3 320K · FLAC · WAV (built-in FFmpeg)
+播放失败 · 点播放按钮重试	Playback failed · Tap play to retry
+B站音源	Bilibili audio
+没有找到可用的音频流	No usable audio stream found
+生成的音频文件为空，请重试	The generated audio file is empty, please try again
+没有存储权限，无法保存到系统音乐目录	No storage permission; cannot save to the system Music folder
+下载失败，请重试	Download failed, please try again
+没有可用的下载地址	No downloadable URL available
+转码超时，请重试	Transcoding timed out, please try again
+转码被中断	Transcoding was interrupted
+FFmpeg 返回码 %s	FFmpeg exit code %s
+FFmpeg 转码失败：%s	FFmpeg transcoding failed: %s
+无法在系统音乐库创建文件	Cannot create a file in the system music library
+无法写入系统音乐库	Cannot write to the system music library
+保存到系统音乐库失败：%s	Failed to save to the system music library: %s
+无法创建音乐目录	Cannot create the music folder
+所选文件夹不可写	The selected folder is not writable
+无法在所选文件夹创建文件	Cannot create a file in the selected folder
+无法写入所选文件夹	Cannot write to the selected folder
+下载失败	Download failed
+准备下载音频…	Preparing download…
+阿布音乐库 · 准备下载	Abu Music · Preparing download
+阿布音乐库	Abu Music
+取消下载	Cancel download
+下载服务被中断，请重新下载	The download service was interrupted, please download again
+接口地址无效	Invalid API address
+没有找到该视频的详情	Could not find details for this video
+该视频没有可播放的音轨	This video has no playable audio track
+没有获取到可播放的音频流	Could not get a playable audio stream
+没有找到可下载的视频流	Could not find a downloadable video stream
+没有找到可下载的视频地址	Could not find a downloadable video URL
+视频不存在、已失效或暂不可见	The video does not exist, has expired, or is not visible
+该视频暂时无法访问（可能为充电专属或地区限制）	This video is temporarily unavailable (members-only or region-restricted)
+该音源需要登录或大会员权限，暂时无法获取	This audio requires login or a premium membership and is currently unavailable
+该视频为充电专属或付费内容，无法获取音频	This video is members-only or paid content; audio cannot be fetched
+B站接口提示：%s	Bilibili API message: %s
+B站接口返回错误（%s）	Bilibili API returned error (%s)
+操作失败，请稍后重试	Operation failed, please try again later
+网络不可用，请检查网络连接	Network unavailable, please check your connection
+请求超时，请检查网络后重试	Request timed out, please check your network and try again
+网络请求失败，请检查网络后重试	Network request failed, please check your network and try again
+尚未配置更新仓库地址	Update repository URL is not configured
+返回数据缺少版本号	Response is missing the version tag
+update.json 缺少 version	update.json is missing version
+网络不可用，请检查网络或代理设置	Network unavailable, please check your network or proxy
+仓库或 Release 还不存在	Repository or release not found yet
+GitHub 接口访问受限，请稍后再试	GitHub API access is rate-limited, please try again later
+检测失败：%s	Check failed: %s
+本地音频 · %s	Local audio · %s
+正在解析 B 站音源…	Resolving Bilibili audio…
+视频流回退 · AAC 音频	Video stream fallback · AAC audio
+本地文件	Local file
+解析中	Resolving
+音频直取	Direct audio
+视频流提取	Video stream extraction
+没有获取到可播放的音频地址	Could not get a playable audio URL
+播放失败，请重试	Playback failed, please try again
+本地文件无法播放，可能已被移动或删除	Cannot play the local file; it may have been moved or deleted
+播放失败，音频地址可能已失效，点击播放可重新解析	Playback failed; the audio URL may have expired. Tap play to resolve it again.
+下载失败 · 点右侧移除	Download failed · Tap × to remove
+请授权存储权限，然后再次点击下载	Please grant storage permission, then tap download again
+已加入下载 · %s，可在「下载」页查看进度	Added to downloads · %s. Check progress on the Downloads tab.
+正在加载更多…	Loading more…
+— 已经到底啦 · 内容来自 B 站公开接口 —	— You've reached the end · Content from Bilibili's public API —
+上滑加载更多	Scroll up to load more
+B站	Bilibili
+ · %s播放	 · %s plays
+亿	B
+万	K
+无法分享该文件	Unable to share this file
+Abu Music · 听见喜欢，留住声音	Abu Music · Keep every sound you love
+搜索歌曲、歌手、UP主	Search songs, artists, creators
+清空	Clear
+搜索	Search
+输入歌曲或歌手名，从 B 站找到喜欢的声音	Type a song or artist to find something you like on Bilibili
+搜索历史	Search history
+我的下载	My downloads
+下载完成即可离线播放、分享或导出	Downloaded tracks can be played offline, shared or exported
+本地音乐	Local music
+0 首歌曲 · 0 B	0 songs · 0 B
+保存位置：系统音乐 / Music / AbuMusic	Save location: System music / Music / AbuMusic
+还没有下载的歌曲	No downloaded songs yet
+在搜索页点歌曲右侧的下载按钮\n可导出 M4A / MP3 / FLAC / WAV	Tap the download button on the right of a song in Search\nExport as M4A / MP3 / FLAC / WAV
+去搜索歌曲	Find songs
+设置	Settings
+外观 · 语言 · 播放 · 存储 · 版本与更新	Appearance · Language · Playback · Storage · Updates
+外观	Appearance
+主题颜色	Theme color
+浅色	Light
+语言	Language
+显示语言	Display language
+播放	Playback
+后台播放	Background play
+离开应用或锁屏后继续播放	Keep playing when you leave the app or lock the screen
+播放器界面	Player screen
+播放页的屏幕方向、封面样式与播放模式	Orientation, cover style and play mode of the player
+屏幕方向	Orientation
+自动	Auto
+默认横屏	Landscape
+默认竖屏	Portrait
+封面样式	Cover style
+封面	Cover
+唱片	Vinyl
+播放模式	Play mode
+顺序播放	Play in order
+单曲循环	Repeat one
+存储	Storage
+文件保存位置	Save location
+恢复默认文件夹	Restore default folder
+版本与更新	Version & updates
+检测更新	Check for updates
+当前版本 1.0.4	Current version 1.0.4
+1.0.4 软件更名为「阿布音乐库」	1.0.4 Renamed to Abu Music
+开源作者 LOUDOU-OtervretO	Open-source author LOUDOU-OtervretO
+GitHub 图标 · 查看源码、更新与问题反馈	GitHub · Source code, updates and feedback
+MIT · FFmpegKit LGPL-3.0 · 与哔哩哔哩官方无关	MIT · FFmpegKit LGPL-3.0 · Not affiliated with Bilibili
+阿布音乐库 1.0.4 · 音频来自 B 站公开接口\n请仅用于个人学习与有权保存的内容备份	Abu Music 1.0.4 · Audio from Bilibili's public API\nFor personal study and backing up content you have the right to save only
+未在播放	Nothing playing
+播放或暂停	Play or pause
+下一首	Next
+下载	Downloads
+返回	Back
+正在播放	Now Playing
+歌曲标题	Song title
+UP主	Creator
+上一首	Previous
+准备中 0%	Preparing 0%
+MP3 320K · 5.8 MB · 歌手	MP3 320K · 5.8 MB · Artist
+分享	Share
+视频	Video
+UP主 · 4:30 · 12.3万播放	Creator · 4:30 · 123K plays
+选择音频格式	Choose audio format
+音源策略：优先直接提取 B 站独立音频流；若没有独立音轨，才回退下载视频流并用 App 内置的 FFmpeg 开源插件提取音频，无需跳转其他转换软件。	Source policy: prefers extracting Bilibili's standalone audio stream directly; only when there is no separate audio track does it fall back to downloading the video stream and extracting audio with the built-in open-source FFmpeg plugin — no external converter needed.
+下载音频流	Downloading audio stream
+下载视频流	Downloading video stream
+下载视频流（回退）	Downloading video stream (fallback)
+解析音频流	Resolving audio stream
+转码 MP3 320K	Transcoding MP3 320K
+转码 FLAC	Transcoding FLAC
+封装 WAV	Muxing WAV
+封装 M4A	Muxing M4A
+保存到系统音乐	Saving to system music
+保存到所选文件夹	Saving to selected folder
+准备中	Preparing
+已完成	Completed
+已中断	Interrupted
+已取消	Cancelled
+排队中	Queued
+64K 标准	64K Standard
+132K 较高	132K High
+192K 高品质	192K Premium
+杜比全景声	Dolby Atmos
+Hi-Res 无损	Hi-Res Lossless
+FLAC 无损	FLAC Lossless
+视频合并流	Muxed video stream
+周杰伦	Jay Chou
+林俊杰	JJ Lin
+邓紫棋	G.E.M.
+薛之谦	Joker Xue
+纯音乐	Instrumental
+动漫OST	Anime OST
+粤语经典	Cantopop Classics
+华语说唱	Mandopop Rap
+演唱会Live	Concert Live
+播放中	Playing
+已暂停	Paused
+已切换为单曲循环	Switched to repeat one
+已切换为顺序播放	Switched to play in order
+后台播放已开启	Background play on
+后台播放已关闭	Background play off
+Music / AbuMusic（系统音乐库）	Music / AbuMusic (System music library)
+保存在 Music / AbuMusic（系统音乐库）	Saved to Music / AbuMusic (System music library)

@@ -41,10 +41,10 @@ public final class Formats {
 
     public static String count(long n) {
         if (n >= 100_000_000L) {
-            return trimZero(String.format(Locale.CHINA, "%.1f", n / 100_000_000d)) + "亿";
+            return trimZero(String.format(Locale.CHINA, "%.1f", n / 100_000_000d)) + L10n.t("亿");
         }
         if (n >= 10_000L) {
-            return trimZero(String.format(Locale.CHINA, "%.1f", n / 10_000d)) + "万";
+            return trimZero(String.format(Locale.CHINA, "%.1f", n / 10_000d)) + L10n.t("万");
         }
         return String.valueOf(n);
     }

@@ -1,5 +1,6 @@
 package com.shiyin.audio.ui;
 
+import com.shiyin.audio.util.L10n;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -42,6 +43,7 @@ public final class DownloadDialogs {
         BottomSheetDialog dialog = new BottomSheetDialog(activity);
         View view = LayoutInflater.from(activity).inflate(R.layout.sheet_download, null);
         dialog.setContentView(view);
+        L10n.apply(view);
 
         ImageView cover = view.findViewById(R.id.sheetCover);
         if (track.cover != null && !track.cover.isEmpty()) {
@@ -124,7 +126,7 @@ public final class DownloadDialogs {
         card.addView(iconWrap);
 
         TextView title = new TextView(c);
-        title.setText(fmt.title);
+        title.setText(L10n.t(fmt.title));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         title.setTextColor(ContextCompat.getColor(c, R.color.text_primary));
@@ -135,7 +137,7 @@ public final class DownloadDialogs {
         card.addView(title, tLp);
 
         TextView desc = new TextView(c);
-        desc.setText(fmt.desc);
+        desc.setText(L10n.t(fmt.desc));
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         desc.setTextColor(ContextCompat.getColor(c, R.color.text_secondary));
         desc.setMaxLines(2);
@@ -165,12 +167,12 @@ public final class DownloadDialogs {
                 != PackageManager.PERMISSION_GRANTED) {
             androidx.core.app.ActivityCompat.requestPermissions(activity,
                     new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_STORAGE);
-            Toast.makeText(activity, "请授权存储权限，然后再次点击下载", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, L10n.t("请授权存储权限，然后再次点击下载"), Toast.LENGTH_LONG).show();
             return;
         }
         DownloadItem item = DownloadItem.create(track, format);
         DownloadStore.get().putActive(item);
         DownloadService.enqueue(activity, item);
-        Toast.makeText(activity, "已加入下载 · " + format.title + "，可在「下载」页查看进度", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, L10n.fmt("已加入下载 · %s，可在「下载」页查看进度", L10n.t(format.title)), Toast.LENGTH_SHORT).show();
     }
 }

@@ -68,6 +68,7 @@ public class LiquidNavView extends ViewGroup {
     private int selected = 0;
     private int hovered = 0;
 
+    private int cellPx = 0;
     private float cellWidth = 1f;
     private float sliderLeft = 0f;
     private float targetLeft = 0f;
@@ -146,20 +147,31 @@ public class LiquidNavView extends ViewGroup {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int width = MeasureSpec.getSize(widthMeasureSpec);
-        int height = MeasureSpec.getSize(heightMeasureSpec);
-        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED) {
-            height = Math.round(64f * getResources().getDisplayMetrics().density);
-        }
+        float d = getResources().getDisplayMetrics().density;
+        int widthMode = MeasureSpec.getMode(widthMeasureSpec);
+        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
+        int heightMode = MeasureSpec.getMode(heightMeasureSpec);
+        int heightSize = MeasureSpec.getSize(heightMeasureSpec);
+        int height = heightMode == MeasureSpec.UNSPECIFIED ? Math.round(64f * d) : heightSize;
         int n = getChildCount();
-        float cell = n == 0 ? width : Math.max(1f, (width - getPaddingLeft() - getPaddingRight()) / (float) n);
-        int cellPx = Math.round(cell);
         int childHeight = Math.max(1, height - getPaddingTop() - getPaddingBottom());
+        // 1.0.4: every tab cell is a fixed 1.5 : 1 (width : height) rectangle so the bar keeps the
+        // same proportions on phones and tablets. With wrap_content the bar is exactly as wide as
+        // its three cells and the parent centres it; an explicit width still divides evenly.
+        int cell = Math.round(childHeight * 1.5f);
+        int width;
+        if (widthMode == MeasureSpec.EXACTLY) {
+            width = widthSize;
+            if (n > 0) cell = Math.max(1, (width - getPaddingLeft() - getPaddingRight()) / n);
+        } else {
+            int maxInner = widthSize - getPaddingLeft() - getPaddingRight();
+            if (n > 0 && maxInner > 0 && cell * n > maxInner) cell = Math.max(1, maxInner / n);
+            width = getPaddingLeft() + getPaddingRight() + cell * n;
+        }
+        cellPx = cell;
         for (int i = 0; i < n; i++) {
             View child = getChildAt(i);
             if (child.getVisibility() == GONE) continue;
-            // Children are declared with layout_width="0dp" (weighted in the old LinearLayout),
-            // so measure each one explicitly at the cell width.
             child.measure(MeasureSpec.makeMeasureSpec(cellPx, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY));
         }
@@ -172,16 +184,17 @@ public class LiquidNavView extends ViewGroup {
         int top = getPaddingTop();
         int bottom = b - t - getPaddingBottom();
         int left = getPaddingLeft();
-        int cellPx = Math.round(cellWidth());
+        int cell = cellPx > 0 ? cellPx : Math.round(cellWidth());
         for (int i = 0; i < n; i++) {
             View child = getChildAt(i);
             if (child.getVisibility() == GONE) continue;
-            child.layout(left, top, left + cellPx, bottom);
-            left += cellPx;
+            child.layout(left, top, left + cell, bottom);
+            left += cell;
         }
     }
 
     private float cellWidth() {
+        if (cellPx > 0) return cellPx;
         int n = getChildCount();
         if (n == 0) return 1f;
         return Math.max(1f, (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) n);
