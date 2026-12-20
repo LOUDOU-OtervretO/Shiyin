@@ -43,13 +43,13 @@ public class LiquidNavView extends ViewGroup {
     }
 
     private static final float SPRING_STIFFNESS = 520f;
-    private static final float SPRING_DAMPING = 30f;
+    private static final float SPRING_DAMPING = 34f;
     private static final float OVERSHOOT_DAMPING = 0.32f;
-    /** Elastic swell when long-pressing or sliding; bounces a little above 1. */
-    private static final float SCALE_STIFFNESS = 300f;
-    private static final float SCALE_DAMPING = 15.5f;
-    /** 1.0 -> 1.42 at swell=1 (~9dp overflow), ~1.52 at the bounce peak. */
-    private static final float SCALE_GROW = 0.42f;
+    /** Elastic swell when long-pressing or sliding; subtler since 1.0.7 (less bounce/overflow). */
+    private static final float SCALE_STIFFNESS = 320f;
+    private static final float SCALE_DAMPING = 21f;
+    /** 1.0 -> 1.18 at swell=1 (~4dp overflow); overshoot is capped at 1.10. */
+    private static final float SCALE_GROW = 0.18f;
     private static final long LONG_PRESS_MS = 210L;
     private static final float OUTER_PAD_DP = 16f;
 
@@ -436,8 +436,8 @@ public class LiquidNavView extends ViewGroup {
             swellVelocity += acc * dt;
             swell += swellVelocity * dt;
             // Clamp runaway overshoot; a little bounce above 1 is welcome.
-            if (swell > 1.25f) {
-                swell = 1.25f;
+            if (swell > 1.10f) {
+                swell = 1.10f;
                 swellVelocity = 0f;
             } else if (swell < -0.15f) {
                 swell = -0.15f;
@@ -484,9 +484,9 @@ public class LiquidNavView extends ViewGroup {
         float baseHalfW = cell / 2f - 2.5f * density;
         float cx0 = sliderLeft + cell / 2f;
         // Swelling is centred on the touch point; as swell returns to 0 this collapses to cx0.
-        float growC = 1f + 0.08f * Math.max(0f, swell);
+        float growC = 1f + 0.04f * Math.max(0f, swell);
         visCx = pointerX + (cx0 - pointerX) * growC;
-        visCy = cy0 + (pointerY - cy0) * 0.08f * Math.max(0f, swell);
+        visCy = cy0 + (pointerY - cy0) * 0.04f * Math.max(0f, swell);
         visHalfW = baseHalfW * grow;
         visHalfH = baseHalfH * grow;
     }

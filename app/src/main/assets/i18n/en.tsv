@@ -267,3 +267,9 @@ FLAC 无损	FLAC Lossless
 已切换为顺序播放	Switched to play in order
 后台播放已开启	Background play on
 后台播放已关闭	Background play off
+正在搜索并联想相关歌曲…	Searching & finding related songs…
+已加载 %d 首歌曲 · 点歌曲行即可播放	Loaded %d songs · Tap a row to play
+已筛出 %d 首歌曲 · 点歌曲行即可播放	%d songs found · Tap a row to play
+已筛出 %d 首歌曲 · 已联想「%s」	%d songs found · Related “%s”
+没有找到像歌曲的结果	No song-like results found
+已过滤讲解、实况、教程等非音乐视频\n换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天	Filtered out reviews, gameplay, tutorials and other non-music videos\nTry another keyword, e.g. “artist + song”\nFor example: Jay Chou Sunny Day

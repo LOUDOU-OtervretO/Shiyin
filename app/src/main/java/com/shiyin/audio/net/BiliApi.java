@@ -66,8 +66,24 @@ public final class BiliApi {
         public final List<Track> tracks;
         public final boolean hasMore;
         public final int numPages;
+        /** Extra queries such as "进击的巨人 主题曲" that contributed songs (1.0.7). */
+        public final List<String> expandedTerms;
 
-        SearchResult(List<Track> tracks, boolean hasMore, int numPages) {
+        SearchResult(List<Track> tracks, boolean hasMore, int numPages, List<String> expandedTerms) {
+            this.tracks = tracks;
+            this.hasMore = hasMore;
+            this.numPages = numPages;
+            this.expandedTerms = expandedTerms == null ? new ArrayList<>() : expandedTerms;
+        }
+    }
+
+    /** Raw search page before the 1.0.7 music filter and related-query expansion. */
+    private static final class RawPage {
+        final List<Track> tracks;
+        final boolean hasMore;
+        final int numPages;
+
+        RawPage(List<Track> tracks, boolean hasMore, int numPages) {
             this.tracks = tracks;
             this.hasMore = hasMore;
             this.numPages = numPages;
@@ -204,11 +220,16 @@ public final class BiliApi {
     // Search
     // ---------------------------------------------------------------------
 
+    private static final int MIN_SONGS_BEFORE_EXPAND = 7;
+    private static final int EXPAND_TARGET = 12;
+    private static final String[] EXPANSION_SUFFIXES = {" 主题曲", " 歌曲"};
+    private static final long EXPAND_DELAY_MS = 350L;
+
     public void searchAsync(String keyword, int page, Callback<SearchResult> callback) {
         final int seq = searchSeq.incrementAndGet();
         io.execute(() -> {
             try {
-                SearchResult result = search(keyword, page);
+                SearchResult result = searchInternal(keyword, page, seq);
                 main.post(() -> {
                     if (seq != searchSeq.get()) return; // a newer search superseded this one
                     callback.onSuccess(result);
@@ -223,6 +244,54 @@ public final class BiliApi {
     }
 
     public SearchResult search(String keyword, int page) throws IOException, BiliException {
+        return searchInternal(keyword, page, -1);
+    }
+
+    /**
+     * 1.0.7: searches Bilibili, keeps only rows that look like songs, and - when the first page
+     * yields too few songs - retries up to two related queries ("主题曲" / "歌曲") on page 1.
+     * Related queries are sequential and only merge new bvids; a rate-limit or network failure
+     * during expansion never discards the primary results.
+     */
+    private SearchResult searchInternal(String keyword, int page, int seq)
+            throws IOException, BiliException {
+        final int safePage = Math.max(1, page);
+        final String kw = keyword == null ? "" : keyword.trim();
+        RawPage primary = fetchSearchPage(kw, safePage);
+        List<Track> songs = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        addFiltered(songs, seen, primary.tracks);
+
+        List<String> expandedTerms = new ArrayList<>();
+        if (safePage == 1 && songs.size() < MIN_SONGS_BEFORE_EXPAND && !hasMusicSuffix(kw)) {
+            for (String suffix : EXPANSION_SUFFIXES) {
+                if (songs.size() >= EXPAND_TARGET) break;
+                if (seq >= 0 && seq != searchSeq.get()) break;
+                if (kw.toLowerCase(Locale.ROOT).endsWith(suffix.trim().toLowerCase(Locale.ROOT))) continue;
+                String term = kw + suffix;
+                try {
+                    Thread.sleep(EXPAND_DELAY_MS);
+                    if (seq >= 0 && seq != searchSeq.get()) break;
+                    RawPage extra = fetchSearchPage(term, 1);
+                    int before = songs.size();
+                    addFiltered(songs, seen, extra.tracks);
+                    if (songs.size() > before) expandedTerms.add(term);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Exception e) {
+                    Log.w(TAG, "related search failed: " + term + " -> " + e.getMessage());
+                    break;
+                }
+            }
+        }
+
+        int numPages = Math.max(primary.numPages, safePage);
+        boolean hasMore = primary.hasMore && !songs.isEmpty();
+        return new SearchResult(songs, hasMore, numPages, expandedTerms);
+    }
+
+    private RawPage fetchSearchPage(String keyword, int page) throws IOException, BiliException {
         if (!warmed && !warming) ensureWarm();
         HttpUrl url = HttpUrl.parse("https://api.bilibili.com/x/web-interface/search/type");
         if (url == null) throw new BiliException(L10n.t("接口地址无效"));
@@ -264,13 +333,36 @@ public final class BiliApi {
                     t.cover = Formats.normalizeCover(o.optString("pic", ""));
                     t.durationSeconds = Formats.parseDuration(o.optString("duration", "0"));
                     t.playCount = optLong(o.opt("play"));
+                    t.category = o.optString("typename", "");
+                    t.tags = Formats.cleanTitle(o.optString("tag", ""));
                     tracks.add(t);
                 }
             }
         }
         int numPages = data == null ? 1 : data.optInt("numPages", page);
         boolean hasMore = data != null && tracks.size() > 0 && page < numPages;
-        return new SearchResult(tracks, hasMore, numPages);
+        return new RawPage(tracks, hasMore, numPages);
+    }
+
+    private static void addFiltered(List<Track> out, Set<String> seen, List<Track> raw) {
+        if (raw == null) return;
+        for (Track t : raw) {
+            if (t == null || t.bvid == null || t.bvid.isEmpty() || seen.contains(t.bvid)) continue;
+            if (!MusicFilter.looksLikeSong(t.title, t.category, t.tags,
+                    t.durationSeconds, t.playCount)) {
+                continue;
+            }
+            seen.add(t.bvid);
+            out.add(t);
+        }
+    }
+
+    /** Queries that already mention a song context shouldn't be expanded into "... 主题曲 歌曲". */
+    private static boolean hasMusicSuffix(String kw) {
+        String q = kw.toLowerCase(Locale.ROOT);
+        return q.contains("主题曲") || q.contains("片尾曲") || q.contains("插曲") || q.contains("ost")
+                || q.contains("bgm") || q.contains("歌曲") || q.contains("音乐") || q.contains("歌单")
+                || q.contains("合集") || q.contains("原声") || q.contains("mv");
     }
 
     private JSONObject getSearchJson(HttpUrl url, String keyword) throws IOException, BiliException {

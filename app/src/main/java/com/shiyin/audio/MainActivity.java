@@ -62,7 +62,9 @@ import com.shiyin.audio.util.Settings;
 import com.shiyin.audio.util.ShareUtils;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity implements TrackAdapter.Listener, DownloadAdapter.Listener {
     private static final String PREFS = Settings.PREFS;
@@ -819,7 +821,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             loadingState.setVisibility(View.VISIBLE);
             trackList.setVisibility(View.INVISIBLE);
             sectionTitle.setText("「" + kw + "」");
-            sectionSubtitle.setText(L10n.t("正在搜索 B 站…"));
+            sectionSubtitle.setText(L10n.t("正在搜索并联想相关歌曲…"));
             SearchHistory.add(this, kw);
             hideKeyboard();
             api.searchAsync(kw, 1, searchCallback(kw, requestSeq, 1, false));
@@ -830,6 +832,21 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             int nextPage = currentPage + 1;
             api.searchAsync(kw, nextPage, searchCallback(kw, requestSeq, nextPage, true));
         }
+    }
+
+    /** Turns ["进击的巨人 主题曲", "进击的巨人 歌曲"] into "主题曲 / 歌曲" for the subtitle. */
+    private static String expansionLabel(List<String> terms, String kw) {
+        if (terms == null || terms.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String term : terms) {
+            if (term == null) continue;
+            String label = term;
+            if (kw != null && term.startsWith(kw)) label = term.substring(kw.length()).trim();
+            if (label.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(" / ");
+            sb.append(label);
+        }
+        return sb.toString();
     }
 
     private BiliApi.Callback<BiliApi.SearchResult> searchCallback(
@@ -843,11 +860,23 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
                 if (append) {
                     currentPage = page;
-                    if (result.tracks != null && !result.tracks.isEmpty()) tracks.addAll(result.tracks);
+                    boolean added = false;
+                    if (result.tracks != null && !result.tracks.isEmpty()) {
+                        Set<String> existing = new HashSet<>();
+                        for (Track item : tracks) {
+                            if (item != null && item.bvid != null) existing.add(item.bvid);
+                        }
+                        for (Track item : result.tracks) {
+                            if (item != null && item.bvid != null && existing.add(item.bvid)) {
+                                tracks.add(item);
+                                added = true;
+                            }
+                        }
+                    }
                     trackAdapter.setItems(tracks);
-                    hasMore = result.hasMore && result.tracks != null && !result.tracks.isEmpty();
+                    hasMore = result.hasMore && added;
                     trackAdapter.setFooterState(hasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
-                    sectionSubtitle.setText(L10n.fmt("已加载 %d 首 · 点歌曲行即可播放", tracks.size()));
+                    sectionSubtitle.setText(L10n.fmt("已加载 %d 首歌曲 · 点歌曲行即可播放", tracks.size()));
                 } else {
                     tracks.clear();
                     if (result.tracks != null) tracks.addAll(result.tracks);
@@ -856,9 +885,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                     trackAdapter.setFooterState(hasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
                     sectionTitle.setText("「" + kw + "」");
                     if (tracks.isEmpty()) {
-                        sectionSubtitle.setText(L10n.t("没有找到相关视频"));
-                        showEmpty(L10n.t("没有找到相关视频"),
-                                L10n.t("换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天"),
+                        sectionSubtitle.setText(L10n.t("没有找到像歌曲的结果"));
+                        showEmpty(L10n.t("没有找到像歌曲的结果"),
+                                L10n.t("已过滤讲解、实况、教程等非音乐视频\n换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天"),
                                 L10n.t("换个关键词"), v -> {
                                     searchInput.requestFocus();
                                     showKeyboard(searchInput);
@@ -866,7 +895,13 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
                     } else {
                         hideEmpty();
                         trackList.setVisibility(View.VISIBLE);
-                        sectionSubtitle.setText(L10n.fmt("已找到 %d 首 · 点歌曲行即可播放", tracks.size()));
+                        String expansion = expansionLabel(result.expandedTerms, kw);
+                        if (!expansion.isEmpty()) {
+                            sectionSubtitle.setText(L10n.fmt("已筛出 %d 首歌曲 · 已联想「%s」",
+                                    tracks.size(), expansion));
+                        } else {
+                            sectionSubtitle.setText(L10n.fmt("已筛出 %d 首歌曲 · 点歌曲行即可播放", tracks.size()));
+                        }
                         trackList.scrollToPosition(0);
                     }
                 }

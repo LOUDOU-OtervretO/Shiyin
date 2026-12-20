@@ -1,6 +1,6 @@
 {
-  "version": "1.0.6",
-  "notes": "1.0.6：底部导航重做为纯 Canvas 绘制的液态玻璃胶囊 —— 去掉实时着色器与背景采样，底色为 10% 透视的乳白玻璃，不再出现错乱重影；移除液体融合，长按或滑动时滑块弹性放大并溢出导航栏一圈，松手回弹；外观参考 iOS 26 / 酷安设计。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.6",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.6/AbuMusic-1.0.6.apk"
+  "version": "1.0.7",
+  "notes": "1.0.7：搜索结果新增歌曲筛选，过滤实况、攻略、解说、教学、简谱、混剪、排行榜与超长合集等非音乐视频；新增联想搜索，歌曲偏少时自动补搜「关键词 + 主题曲 / 歌曲」并按 BV 号去重，搜「进击的巨人」也能找到《Call of Silence》；底部导航滑块放大范围收窄、回弹更克制。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.7",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.7/AbuMusic-1.0.7.apk"
 }

@@ -12,6 +12,10 @@ public class Track {
     public int durationSeconds = 0;
     public long playCount = 0L;
 
+    /** Search metadata (1.0.7): Bilibili category name and comma separated tags. */
+    public String category = "";
+    public String tags = "";
+
     /** Multi-part video ("多P"): 1-based page number, 0 means "not resolved yet". */
     public int page = 1;
     public int pageCount = 0;
