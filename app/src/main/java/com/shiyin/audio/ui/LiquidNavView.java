@@ -659,12 +659,12 @@ public class LiquidNavView extends ViewGroup {
         sliderRim.setShader(null);
     }
 
-    /** Styles one tab (icon + label) for the active/inactive state. */
+    /** Styles one tab (icon + optional label) for the active/inactive state. */
     public static void styleTab(ViewGroup tab, ImageView icon, TextView text, boolean active) {
         int iconColor = ContextCompat.getColor(tab.getContext(), active ? R.color.accent : R.color.text_secondary);
         // Deeper accent for the label: keeps contrast on the bright glass in light mode.
         int labelColor = ContextCompat.getColor(tab.getContext(), active ? R.color.accent_text : R.color.text_secondary);
-        text.setTextColor(labelColor);
+        if (text != null) text.setTextColor(labelColor);
         icon.setImageTintList(ColorStateList.valueOf(iconColor));
     }
 }

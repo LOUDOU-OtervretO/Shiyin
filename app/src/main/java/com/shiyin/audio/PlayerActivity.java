@@ -2,18 +2,23 @@ package com.shiyin.audio;
 
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -55,6 +60,9 @@ public class PlayerActivity extends AppCompatActivity {
     private View playerModeBtn;
     private ImageView playerModeIcon;
     private TextView playerModeText;
+    private View playerBiliBtn;
+    private ImageView playerBiliIcon;
+    private TextView playerBiliText;
     private SeekBar playerSeek;
     private TextView playerCurrentTime;
     private TextView playerTotalTime;
@@ -73,6 +81,9 @@ public class PlayerActivity extends AppCompatActivity {
     private String boundKey = "";
     private int artStyle = -1;
     private ObjectAnimator spin;
+    private boolean uiReady = false;
+    private Boolean lastPlaying = null;
+    private String lastQuality = "";
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -160,6 +171,9 @@ public class PlayerActivity extends AppCompatActivity {
         playerModeBtn = findViewById(R.id.playerModeBtn);
         playerModeIcon = findViewById(R.id.playerModeIcon);
         playerModeText = findViewById(R.id.playerModeText);
+        playerBiliBtn = findViewById(R.id.playerBiliBtn);
+        playerBiliIcon = findViewById(R.id.playerBiliIcon);
+        playerBiliText = findViewById(R.id.playerBiliText);
         playerSeek = findViewById(R.id.playerSeek);
         playerCurrentTime = findViewById(R.id.playerCurrentTime);
         playerTotalTime = findViewById(R.id.playerTotalTime);
@@ -197,8 +211,14 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private void setupActions() {
-        playerBack.setOnClickListener(v -> finish());
-        playerPlayWrap.setOnClickListener(v -> playback.toggle());
+        playerBack.setOnClickListener(v -> {
+            pulseView(v, 0.9f);
+            finish();
+        });
+        playerPlayWrap.setOnClickListener(v -> {
+            pulseView(v, 0.9f);
+            playback.toggle();
+        });
         playerPrev.setOnClickListener(v -> {
             if (playback.canPrevious()) playback.previous();
         });
@@ -211,10 +231,17 @@ public class PlayerActivity extends AppCompatActivity {
             Settings.setPlayMode(this, next);
             playback.notifyModeChanged();
             refreshUi();
+            pulseView(playerModeBtn, 0.92f);
+            playerModeIcon.animate().cancel();
+            playerModeIcon.setRotation(0f);
+            playerModeIcon.animate().rotation(360f).setDuration(420)
+                    .setInterpolator(new DecelerateInterpolator(1.6f)).start();
             Toast.makeText(this, L10n.t(next == Settings.PLAY_SINGLE
                     ? "已切换为单曲循环" : "已切换为顺序播放"), Toast.LENGTH_SHORT).show();
         });
+        playerBiliBtn.setOnClickListener(v -> openBilibiliSource(v));
         playerDownloadBtn.setOnClickListener(v -> {
+            pulseView(v, 0.95f);
             Track cur = playback.current();
             if (cur == null) return;
             if (cur.isLocal()) {
@@ -251,17 +278,106 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     // ------------------------------------------------------------------
+    // 1.0.9: actions & animation polish
+    // ------------------------------------------------------------------
+
+    private void openBilibiliSource(View trigger) {
+        Track cur = playback.current();
+        if (cur == null || cur.bvid == null || cur.bvid.trim().isEmpty()) {
+            Toast.makeText(this, L10n.t("这首歌没有关联的 B 站视频"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        pulseView(trigger, 0.92f);
+        String url = "https://www.bilibili.com/video/" + cur.bvid.trim();
+        if (cur.page > 1) url += "?p=" + cur.page;
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, L10n.t("没有找到可打开 B 站链接的浏览器或应用"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void pulseView(View view, float fromScale) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setScaleX(fromScale);
+        view.setScaleY(fromScale);
+        view.animate().scaleX(1f).scaleY(1f).setDuration(240)
+                .setInterpolator(new OvershootInterpolator(1.8f)).start();
+    }
+
+    private void animateTextSwap() {
+        playerTitle.animate().cancel();
+        playerAuthor.animate().cancel();
+        playerTitle.setAlpha(0f);
+        playerTitle.setTranslationY(dp(8));
+        playerAuthor.setAlpha(0f);
+        playerAuthor.setTranslationY(dp(6));
+        playerTitle.animate().alpha(1f).translationY(0f).setDuration(260)
+                .setInterpolator(new DecelerateInterpolator(1.7f)).start();
+        playerAuthor.animate().alpha(1f).translationY(0f).setDuration(240)
+                .setStartDelay(45).setInterpolator(new DecelerateInterpolator(1.5f)).start();
+    }
+
+    private void animateArtworkSoftIn() {
+        View art = artStyle == Settings.STYLE_VINYL ? vinylWrap : coverWrap;
+        if (art == null) return;
+        art.animate().cancel();
+        art.setAlpha(0.45f);
+        art.animate().alpha(1f).setDuration(280)
+                .setInterpolator(new DecelerateInterpolator(1.5f)).start();
+    }
+
+    private void animateControlsEntrance() {
+        View[] fadeViews = {playerModeBtn, playerBiliBtn, playerDownloadBtn, playerSeek};
+        int delay = 30;
+        for (View v : fadeViews) {
+            if (v == null || v.getVisibility() != View.VISIBLE) continue;
+            v.animate().cancel();
+            v.setAlpha(0f);
+            v.setTranslationY(dp(8));
+            v.animate().alpha(1f).translationY(0f).setStartDelay(delay).setDuration(300)
+                    .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+            delay += 35;
+        }
+        View[] liftViews = {playerPrev, playerPlayWrap, playerNext};
+        for (View v : liftViews) {
+            if (v == null) continue;
+            v.animate().cancel();
+            v.setTranslationY(dp(10));
+            v.animate().translationY(0f).setStartDelay(delay).setDuration(320)
+                    .setInterpolator(new OvershootInterpolator(1.2f)).start();
+            delay += 30;
+        }
+    }
+
+    private void updatePlayButton(boolean playing) {
+        playerPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        if (lastPlaying != null && lastPlaying != playing) {
+            playerPlay.animate().cancel();
+            playerPlay.setScaleX(0.72f);
+            playerPlay.setScaleY(0.72f);
+            playerPlay.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                    .setInterpolator(new OvershootInterpolator(2.1f)).start();
+        }
+        lastPlaying = playing;
+    }
+
+    // ------------------------------------------------------------------
     // Artwork style (封面 / 唱片)
     // ------------------------------------------------------------------
 
     private void applyArtStyle() {
         int style = Settings.playerStyle(this);
         if (style == artStyle) return;
+        int previous = artStyle;
         artStyle = style;
         boolean vinyl = style == Settings.STYLE_VINYL;
         coverWrap.setVisibility(vinyl ? View.GONE : View.VISIBLE);
         vinylWrap.setVisibility(vinyl ? View.VISIBLE : View.GONE);
         if (!vinyl) resetSpin();
+        if (previous != -1) animateArtworkSoftIn();
     }
 
     private void ensureSpin() {
@@ -312,6 +428,11 @@ public class PlayerActivity extends AppCompatActivity {
             resetSpin();
             playerTitle.setText(cur.displayTitle());
             playerAuthor.setText(cur.author == null || cur.author.isEmpty() ? L10n.t("未知作者") : cur.author);
+            animateTextSwap();
+            boolean canJump = cur.bvid != null && !cur.bvid.trim().isEmpty();
+            if (playerBiliBtn != null) {
+                playerBiliBtn.setVisibility(canJump ? View.VISIBLE : View.GONE);
+            }
             String cover = cur.cover == null ? "" : cur.cover;
             if (cover.isEmpty()) {
                 playerCover.setImageResource(R.drawable.bg_cover_placeholder);
@@ -336,6 +457,7 @@ public class PlayerActivity extends AppCompatActivity {
                         .centerCrop()
                         .into(playerBg);
             }
+            animateArtworkSoftIn();
             if (cur.isLocal()) {
                 // 1.0.5: the landscape layout uses a compact round button with no label,
                 // so playerDownloadText may be null there.
@@ -355,7 +477,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         PlaybackController.State state = playback.getState();
         boolean playing = playback.isPlaying();
-        playerPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        updatePlayButton(playing);
         playerPlayWrap.setAlpha(state == PlaybackController.State.RESOLVING ? 0.55f : 1f);
         playerPrev.setAlpha(playback.canPrevious() ? 1f : 0.35f);
         playerNext.setAlpha(playback.canNext() ? 1f : 0.35f);
@@ -368,6 +490,13 @@ public class PlayerActivity extends AppCompatActivity {
             quality = playback.getCurrentAudioLabel();
             playerQuality.setTextColor(getColor(R.color.accent_text));
         }
+        if (quality != null && !quality.equals(lastQuality)) {
+            playerQuality.animate().cancel();
+            playerQuality.setAlpha(0.35f);
+            playerQuality.animate().alpha(1f).setDuration(240)
+                    .setInterpolator(new DecelerateInterpolator(1.5f)).start();
+            lastQuality = quality;
+        }
         playerQuality.setText(quality);
 
         String source = playback.getCurrentSourceLabel();
@@ -376,6 +505,10 @@ public class PlayerActivity extends AppCompatActivity {
         updateModeUi();
         updateSpin(artStyle == Settings.STYLE_VINYL && playing && state != PlaybackController.State.ERROR);
         updateProgress();
+        if (!uiReady) {
+            uiReady = true;
+            animateControlsEntrance();
+        }
     }
 
     private void updateProgress() {

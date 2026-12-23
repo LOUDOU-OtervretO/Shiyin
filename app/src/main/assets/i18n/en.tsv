@@ -273,3 +273,130 @@ FLAC 无损	FLAC Lossless
 已筛出 %d 首歌曲 · 已联想「%s」	%d songs found · Related “%s”
 没有找到像歌曲的结果	No song-like results found
 已过滤讲解、实况、教程等非音乐视频\n换个关键词试试，比如「歌手 + 歌名」\n例如：周杰伦 晴天	Filtered out reviews, gameplay, tutorials and other non-music videos\nTry another keyword, e.g. “artist + song”\nFor example: Jay Chou Sunny Day
+单曲	Singles
+合集	Collections
+播放全部	Play all
+换一批	Shuffle
+单曲推荐 · 每天都有好歌听	Single picks · fresh songs every day
+每日推荐	Daily picks
+为你挑出的好声音	Good songs picked for you
+自动滤掉讲解与超长合集，只留像歌曲的单曲	Filters out talks and long compilations, leaving song-like tracks
+猜你喜欢	For you
+合集歌单 · 按风格和心情慢慢听	Playlists · browse by style and mood
+B站歌单	Bilibili playlists
+分类合集	Playlist collections
+选一个类型，点开就是一整份能连续听的歌单	Pick a type and open a ready-to-play song list
+合集歌单	Collection
+来自 B 站音乐 · 自动筛选	From Bilibili Music · auto-filtered
+来自 B 站音乐	From Bilibili Music
+熟悉的旋律，循环一整天	Familiar melodies for the whole day
+正在整理这个合集…	Building this collection…
+合集暂时没有歌曲	No songs in this collection yet
+网络开小差了，稍后再试一次	Network hiccup — try again in a moment
+重新加载	Reload
+返回合集列表	Back to collections
+还没有可播放的推荐歌曲	No recommended songs to play yet
+正在读取 B 站音乐区实时热度…	Reading Bilibili Music charts…
+暂时没有推荐	No recommendations yet
+B 站热歌榜里暂时没有筛出歌曲\n可以换个分类，或稍后点重新加载	No song-like tracks in the Bilibili chart right now.\nTry another category or reload later.
+推荐加载失败	Could not load recommendations
+B 站音乐区热度精选 · 共 %d 首	Bilibili Music chart picks · %d songs
+%d 首	%d songs
+这个分类暂时没有筛出歌曲	No songs found in this category yet
+这个分类暂时没有筛出像歌曲的结果\n换一个分类试试，或稍后重新加载	No song-like tracks in this category.\nTry another category or reload later.
+这个合集还没有可播放的歌曲	No playable songs in this collection yet
+来自 B 站音乐 · 正在整理	From Bilibili Music · loading
+这个类型暂时没有筛出像歌曲的结果\n换一个合集试试，或稍后重新加载	No song-like tracks in this type.\nTry another collection or reload later.
+合集加载失败	Could not load collection
+%s · 共 %d 首歌曲	%s · %d songs
+%d 首歌曲 · 筛选自 B 站	%d songs · filtered from Bilibili
+B站热歌	Bilibili Hot
+华语流行	Mandopop
+英文流行	Western Pop
+古风	Gufeng
+说唱	Rap
+摇滚	Rock
+华语流行精选	Mandopop Picks
+动漫神曲现场	Anime Theme Songs
+治愈纯音乐	Healing Instrumentals
+粤语黄金年代	Cantopop Golden Era
+欧美流行热歌	Western Pop Hits
+国风古韵	Chinese Style
+中文说唱精选	Chinese Rap Picks
+Lo-Fi 学习电台	Lo-Fi Study Radio
+摇滚现场	Rock Live
+电子律动	Electronic Pulse
+华语	Mandopop
+动漫 OST	Anime OST
+粤语	Cantonese
+英文	English
+电音	EDM
+熟悉的旋律，循环一整天	Familiar melodies for the whole day
+热血与泪目的主题曲	Hot-blooded and tear-jerking themes
+写作业 / 睡前放松	Homework / bedtime relax
+百听不厌的港乐经典	Timeless Cantopop classics
+耳机里的英文单曲	English singles for your headphones
+戏腔与古风原创	Opera-style and guofeng originals
+态度与节奏都在线	Attitude and rhythm, all in
+写作业不困的背景音	Background beats for homework
+吉他与鼓点的高能时刻	High-energy guitars and drums
+通勤与运动的节拍	Beats for commuting and workouts
+推荐	Picks
+推荐 · 每天都有好歌听	Picks · fresh songs every day
+单曲 · 搜索和发现好歌	Singles · search & discover songs
+热门单曲	Popular singles
+点右上角搜索更多，或直接点一首开始听	Tap the top-right search icon for more, or tap a song to play
+点右上角搜索图标，输入歌曲或歌手名\n也可以点上面的热门词试试	Tap the search icon at top right and type a song or artist\nOr try a hot keyword above
+精选合集	Featured collections
+知名歌手、分类歌单、B站连播合集，点开就能听	Stars, genre playlists and Bilibili multi-song mixes, tap to play
+合集歌单 · 歌手、分类与连播合集	Playlists · artists, genres & multi-song mixes
+歌手	Artist
+乐队	Band
+连播	Mix
+连播合集	Mix playlists
+找到 %d 个相关合集 · 点开即可连续播放	%d matching collections · tap to play all
+按关键词自动整理 · 点开连续播放	Auto-built from your keyword · tap to play
+共 %d 个连播合集	%d multi-song mixes
+%d 个视频 · 每个视频连播多首歌曲	%d videos · each plays many songs in a row
+周杰伦精选	Jay Chou Picks
+华语乐坛的青春记忆	A generation of Mandopop memories
+林俊杰精选	JJ Lin Picks
+行走的 CD · 情歌与高音	The walking CD · ballads & high notes
+陈奕迅精选	Eason Chan Picks
+陪你度过漫长岁月	Through the long years with you
+邓紫棋精选	G.E.M. Picks
+铁肺天后 · 爆发力金曲	Powerhouse hits from the iron-lung diva
+薛之谦精选	Joker Xue Picks
+深情与倔强都在歌里	Devotion and stubbornness in every song
+五月天精选	Mayday Picks
+青春 · 热血 · 大合唱	Youth · passion · sing-alongs
+周深精选	Zhou Shen Picks
+空灵嗓音 · 天籁现场	Ethereal voice · heavenly live
+霉霉 · 从乡村到流行	From country to pop
+B站宝藏合集	Bilibili Hidden Gems
+一个视频连播几十首歌	Dozens of songs in one video
+华语金曲连播	Mandopop Golden Hits Mix
+经典华语一首接一首	Classic Mandopop one after another
+二次元神曲连播	Anime Hits Mix
+一口气听完动漫名曲	All the anime classics in one go
+纯音乐循环电台	Instrumental Loop Radio
+写作业 / 专注背景音乐	Homework / focus background music
+粘贴 B 站链接下载	Download from Bilibili link
+复制视频链接、分享文案或 BV 号，直接提取音频	Paste a video URL, share text or BV ID to extract audio
+从 B 站链接下载音频	Download audio from a Bilibili link
+粘贴视频链接、B 站分享文案或 BV 号，自动识别视频并选择音质	Paste a video URL, Bilibili share text or BV ID; we'll detect the video and let you choose a format
+粘贴	Paste
+正在解析视频…	Resolving video…
+解析视频	Resolve video
+请先粘贴 B 站视频链接或 BV 号	Paste a Bilibili video link or BV ID first
+正在识别视频并解析…	Detecting and resolving the video…
+已识别：%s	Found: %s
+解析失败，请检查链接后重试	Couldn't resolve it. Check the link and try again
+剪贴板里没有文字，请先复制 B 站链接	Clipboard is empty. Copy a Bilibili link first
+这首歌没有关联的 B 站视频	This track has no linked Bilibili video
+没有找到可打开 B 站链接的浏览器或应用	No browser or app can open this Bilibili link
+没有识别到 B 站视频链接或 BV 号	No Bilibili video link or BV ID found
+未命名视频	Untitled video
+跳转B站	Open on Bilibili
+输入视频地址、分享文案或 BV 号，直接提取音频	Enter a video URL, share text or BV ID to extract audio
+提取音频	Extract audio

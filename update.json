@@ -1,6 +1,6 @@
 {
-  "version": "1.0.7",
-  "notes": "1.0.7：搜索结果新增歌曲筛选，过滤实况、攻略、解说、教学、简谱、混剪、排行榜与超长合集等非音乐视频；新增联想搜索，歌曲偏少时自动补搜「关键词 + 主题曲 / 歌曲」并按 BV 号去重，搜「进击的巨人」也能找到《Call of Silence》；底部导航滑块放大范围收窄、回弹更克制。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.7",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.7/AbuMusic-1.0.7.apk"
+  "version": "1.0.9",
+  "notes": "1.0.9：下载页顶部可直接输入或粘贴 B 站视频链接、b23.tv 短链、分享文案、BV/av 号提取音频，无需二级弹窗；播放页新增与模式切换键同尺寸的「跳转B站」按钮；优化搜索栏、底部导航切页、合集详情、迷你播放器与播放页的多处动画细节。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.9",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.9/AbuMusic-1.0.9.apk"
 }
