@@ -1,0 +1,63 @@
+name: Publish v1.0.9
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-v1.0.9.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync v1.0.9 source
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 -o /tmp/shiyin-v109-source.zip "https://aka.doubaocdn.com/s/BXt0VUwRUZ"
+          rm -rf /tmp/shiyin-src && mkdir -p /tmp/shiyin-src
+          unzip -q /tmp/shiyin-v109-source.zip -d /tmp/shiyin-src
+          rsync -a --exclude='.git' --exclude='.github' /tmp/shiyin-src/ ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Source already up to date."
+          else
+            git commit -m "feat: 1.0.9（下载页直输 B 站链接 + 播放页跳转B站 + 动画优化）"
+            git push origin HEAD:main
+          fi
+
+      - name: Download and verify signed APK
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 3 -o AbuMusic-1.0.9.apk "https://aka.doubaocdn.com/s/PcWjY7GDEV"
+          echo "FD1870F75BA3A9A6B56336DA354FFDB312E7820B3E54679B31B26B6DB6274CA3  AbuMusic-1.0.9.apk" | sha256sum -c -
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs AbuMusic-1.0.9.apk | tee /tmp/apk-certs.txt
+            grep -q "bb306abcb9db4ce0af3ff20caaf088d41ee244a39ad8df102a81df9e1fa30abe" /tmp/apk-certs.txt
+          fi
+
+      - name: Publish GitHub Release v1.0.9
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.9 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.0.9 AbuMusic-1.0.9.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create v1.0.9 AbuMusic-1.0.9.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --target main \
+              --title "阿布音乐库 v1.0.9 · 下载页直输 B 站链接 + 播放页跳转B站" \
+              --notes-file docs/release-1.0.9.md \
+              --latest
+          fi
