@@ -32,6 +32,10 @@
 
 如果重新分发本项目的 APK，请一并保留本文件与 LGPL 全文，并提供上述源码获取方式。
 
+## 液态玻璃折射参考实现
+
+- 底部导航的折射着色器（AGSL 圆角矩形透镜折射）参考了开源项目 [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Copyright Kyant0，Apache License 2.0，<https://www.apache.org/licenses/LICENSE-2.0>）的着色器写法并做本地适配；许可全文见 Apache-2.0 官方链接。
+
 ## 字体与图标
 
 - 界面图标为项目内自绘的 Vector Drawable 与位图启动图标，无第三方图标库依赖。

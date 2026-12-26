@@ -1431,15 +1431,15 @@
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <!-- 1.0.9: inline Bilibili link input — enter the URL directly on the Downloads page. -->
+                <!-- 1.1.0: enlarged inline Bilibili link input — easier to read and tap directly on Downloads page. -->
                 <LinearLayout
                     android:id="@+id/downloadLinkCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
+                    android:layout_marginTop="12dp"
                     android:background="@drawable/bg_link_download_card"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1448,13 +1448,13 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
                             android:background="@drawable/bg_link_icon_wrap">
 
                             <ImageView
-                                android:layout_width="17dp"
-                                android:layout_height="17dp"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
                                 android:layout_gravity="center"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_link"
@@ -1464,7 +1464,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1473,34 +1473,34 @@
                                 android:layout_height="wrap_content"
                                 android:text="粘贴 B 站链接下载"
                                 android:textColor="@color/text_primary"
-                                android:textSize="13sp"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
+                                android:layout_marginTop="3dp"
                                 android:text="输入视频地址、分享文案或 BV 号，直接提取音频"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="9dp"
+                        android:layout_marginTop="12dp"
                         android:background="@drawable/bg_link_input"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingLeft="10dp"
-                        android:paddingTop="3dp"
-                        android:paddingRight="5dp"
-                        android:paddingBottom="3dp">
+                        android:paddingLeft="14dp"
+                        android:paddingTop="6dp"
+                        android:paddingRight="8dp"
+                        android:paddingBottom="6dp">
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_link"
                             app:tint="@color/accent" />
@@ -1509,7 +1509,7 @@
                             android:id="@+id/downloadLinkInput"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="7dp"
+                            android:layout_marginStart="9dp"
                             android:layout_weight="1"
                             android:background="@null"
                             android:hint="https://www.bilibili.com/video/BV..."
@@ -1517,34 +1517,34 @@
                             android:importantForAutofill="no"
                             android:inputType="text"
                             android:maxLines="1"
-                            android:minHeight="40dp"
-                            android:paddingTop="7dp"
-                            android:paddingBottom="7dp"
+                            android:minHeight="52dp"
+                            android:paddingTop="10dp"
+                            android:paddingBottom="10dp"
                             android:singleLine="true"
                             android:textColor="@color/text_primary"
                             android:textColorHint="@color/text_tertiary"
-                            android:textSize="12sp" />
+                            android:textSize="15sp" />
 
                         <TextView
                             android:id="@+id/downloadLinkPasteBtn"
                             android:layout_width="wrap_content"
-                            android:layout_height="32dp"
+                            android:layout_height="42dp"
                             android:background="@drawable/bg_badge"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingLeft="10dp"
-                            android:paddingRight="10dp"
+                            android:paddingLeft="16dp"
+                            android:paddingRight="16dp"
                             android:text="粘贴"
                             android:textColor="@color/accent_text"
-                            android:textSize="11sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="12dp"
                         android:gravity="end|center_vertical"
                         android:orientation="horizontal">
 
@@ -1552,26 +1552,27 @@
                             android:id="@+id/downloadLinkError"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginEnd="10dp"
                             android:layout_weight="1"
                             android:lineSpacingExtra="1dp"
                             android:textColor="@color/danger"
-                            android:textSize="10sp"
+                            android:textSize="12sp"
                             android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/downloadLinkResolveBtn"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
+                            android:layout_height="48dp"
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_button_primary"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingLeft="18dp"
-                            android:paddingRight="18dp"
+                            android:paddingLeft="28dp"
+                            android:paddingRight="28dp"
                             android:text="提取音频"
                             android:textColor="@color/white"
-                            android:textSize="12sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1579,14 +1580,14 @@
                         android:id="@+id/downloadLinkProgressRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:visibility="gone">
 
                         <ProgressBar
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:indeterminate="true"
                             android:indeterminateTint="@color/accent" />
 
@@ -1594,10 +1595,10 @@
                             android:id="@+id/downloadLinkProgressText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="7dp"
+                            android:layout_marginStart="8dp"
                             android:text="正在识别视频并解析…"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp" />
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -2680,7 +2681,7 @@
         android:layout_gravity="bottom"
         android:layout_marginLeft="12dp"
         android:layout_marginRight="12dp"
-        android:layout_marginBottom="86dp"
+        android:layout_marginBottom="92dp"
         android:background="@drawable/bg_mini_player"
         android:clickable="true"
         android:focusable="true"
@@ -2757,35 +2758,34 @@
     </LinearLayout>
 
     <!-- ============================ BOTTOM NAV (liquid glass) ============================ -->
-    <!-- 1.0.5: 96dp = 64dp glass body + 16dp transparent padding on every side for the
-         realtime-shader contact shadow and liquid fusion with the slider. -->
+    <!-- 1.1.0.1: 108dp view = 62dp floating glass capsule + safe space for the 78dp droplet. -->
     <com.shiyin.audio.ui.LiquidNavView
         android:id="@+id/bottomNav"
-        android:layout_width="wrap_content"
-        android:layout_height="96dp"
+        android:layout_width="match_parent"
+        android:layout_height="108dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginLeft="16dp"
-        android:layout_marginRight="16dp"
+        android:layout_marginLeft="14dp"
+        android:layout_marginRight="14dp"
         android:layout_marginBottom="0dp"
-        android:padding="4dp">
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
-        <!-- 1.0.8: five tabs - Recommend / Singles / Collections / Downloads / Settings -->
         <FrameLayout
             android:id="@+id/navRecommend"
             android:layout_width="64dp"
             android:layout_height="match_parent">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/navRecommendIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_recommend" />
 
@@ -2793,11 +2793,14 @@
                     android:id="@+id/navRecommendText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:tag="navLabel"
                     android:text="推荐"
-                    android:textSize="12.5sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
@@ -2808,16 +2811,16 @@
             android:layout_height="match_parent">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/navSinglesIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_music_note" />
 
@@ -2825,11 +2828,14 @@
                     android:id="@+id/navSinglesText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:tag="navLabel"
                     android:text="单曲"
-                    android:textSize="12.5sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
@@ -2840,16 +2846,16 @@
             android:layout_height="match_parent">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/navCollectionsIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_collection" />
 
@@ -2857,11 +2863,14 @@
                     android:id="@+id/navCollectionsText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:tag="navLabel"
                     android:text="合集"
-                    android:textSize="12.5sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>
@@ -2872,16 +2881,16 @@
             android:layout_height="match_parent">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/navDownloadsIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_download" />
 
@@ -2889,11 +2898,14 @@
                     android:id="@+id/navDownloadsText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:tag="navLabel"
                     android:text="下载"
-                    android:textSize="12.5sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -2902,8 +2914,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="5dp"
-                android:layout_marginEnd="4dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="2dp"
                 android:background="@drawable/bg_badge"
                 android:gravity="center"
                 android:minWidth="16dp"
@@ -2924,16 +2936,16 @@
             android:layout_height="match_parent">
 
             <LinearLayout
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:gravity="center"
+                android:orientation="vertical">
 
                 <ImageView
                     android:id="@+id/navSettingsIcon"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_settings" />
 
@@ -2941,11 +2953,14 @@
                     android:id="@+id/navSettingsText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
+                    android:layout_marginTop="2dp"
+                    android:includeFontPadding="false"
                     android:maxLines="1"
                     android:singleLine="true"
+                    android:tag="navLabel"
                     android:text="设置"
-                    android:textSize="12.5sp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10.8sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </FrameLayout>

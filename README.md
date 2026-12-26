@@ -7,7 +7,7 @@
 - 语言：Java + Android Views（不依赖 Kotlin / Compose）
 - 播放器：AndroidX Media3 ExoPlayer
 - 转码：内置 FFmpegKit（`ffmpeg-kit-audio`，含 libmp3lame / FLAC / PCM 编码器），全程在 App 内完成
-- 版本：1.0.9（versionCode 10），minSdk 26 / targetSdk 35
+- 版本：1.1.0（versionCode 11），minSdk 26 / targetSdk 35
 - 开源作者：LOUDOU-OtervretO
 - 许可：MIT（第三方组件见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）
 
@@ -44,6 +44,8 @@
 1.0.8 起底部导航为「推荐 / 单曲 / 合集 / 下载 / 设置」五项，默认进入推荐页；推荐、单曲、合集右上角各有一个可展开的搜索栏，搜索后可切到底部「单曲 / 合集」分别查看歌曲与合集结果，搜索时导航保持固定显示。调试版（`com.shiyin.audio.debug`）应用名为「阿布音乐库·测试」，与正式版可并存且不会同名。
 
 1.0.9 在下载页顶部加入内联的 B 站链接输入卡片（输入框 + 粘贴 + 提取音频，进度与错误原地显示）；播放页新增「跳转B站」按钮；并细化了搜索栏、底部导航切页、合集详情、迷你播放器与播放页控件的过渡动画。
+
+1.1.0 优化了底部导航液态玻璃的折射显示效果与深浅色观感，五个标签图标文字固定原位、中英文标签不溢出；放大了下载页「粘贴 B 站链接下载」的输入区域与按钮；液态玻璃底栏全面采用 GPU 渲染，静止时自动停帧。
 
 ## 构建
 

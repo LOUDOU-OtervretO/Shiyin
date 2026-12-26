@@ -1,6 +1,6 @@
 {
-  "version": "1.0.9",
-  "notes": "1.0.9：下载页顶部可直接输入或粘贴 B 站视频链接、b23.tv 短链、分享文案、BV/av 号提取音频，无需二级弹窗；播放页新增与模式切换键同尺寸的「跳转B站」按钮；优化搜索栏、底部导航切页、合集详情、迷你播放器与播放页的多处动画细节。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.0.9",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.0.9/AbuMusic-1.0.9.apk"
+  "version": "1.1.0",
+  "notes": "1.1.0：液态玻璃底栏显示效果全面升级，水滴透镜更通透自然、标签固定原位不偏移，深浅色与中英文标签适配更清晰；按住跟手与回弹更顺滑，静置自动停帧更省电；下载页「粘贴 B 站链接下载」输入框与按钮整体放大，粘贴提取音频更顺手。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.1.0",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.1.0/AbuMusic-1.1.0.apk"
 }

@@ -528,24 +528,41 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     /** 1.0.8: five labeled tabs share the capsule width, so English labels stay compact. */
+        /** 1.1.0.1: vertical icon-above-label tabs (iOS 26 / Coolapk style), compact and font-safe. */
     private void applyNavLabelStyle() {
-        boolean en = L10n.lang() == L10n.LANG_EN;
+        int lang = L10n.lang();
+        boolean en = lang == L10n.LANG_EN;
+        boolean tw = lang == L10n.LANG_ZH_TW;
         if (en) {
-            // Compact one-word labels so five cells still fit on narrow phones.
             navRecommendText.setText("Picks");
             navSinglesText.setText("Songs");
             navCollectionsText.setText("Sets");
             navDownloadsText.setText("Saved");
-            navSettingsText.setText("Setup");
+            navSettingsText.setText("Settings");
+        } else if (tw) {
+            navRecommendText.setText("推薦");
+            navSinglesText.setText("單曲");
+            navCollectionsText.setText("合集");
+            navDownloadsText.setText("下載");
+            navSettingsText.setText("設定");
+        } else {
+            navRecommendText.setText("推荐");
+            navSinglesText.setText("单曲");
+            navCollectionsText.setText("合集");
+            navDownloadsText.setText("下载");
+            navSettingsText.setText("设置");
         }
         TextView[] labels = {navRecommendText, navSinglesText, navCollectionsText, navDownloadsText, navSettingsText};
         for (TextView tv : labels) {
-            tv.setTextSize(en ? 9.3f : 12.5f);
+            tv.setTextSize(en ? 9.8f : 10.8f);
+            tv.setIncludeFontPadding(false);
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) tv.getLayoutParams();
-            lp.setMarginStart(dp(en ? 3 : 5));
+            lp.setMarginStart(0);
+            lp.setMarginEnd(0);
+            lp.topMargin = dp(2);
             tv.setLayoutParams(lp);
         }
-        int iconSize = dp(en ? 17 : 20);
+        int iconSize = dp(en ? 20 : 22);
         setNavIconSize(navRecommendIcon, iconSize);
         setNavIconSize(navSinglesIcon, iconSize);
         setNavIconSize(navCollectionsIcon, iconSize);
@@ -573,7 +590,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             bottomNav.setLayoutParams(navLp);
 
             ViewGroup.MarginLayoutParams miniLp = (ViewGroup.MarginLayoutParams) miniPlayer.getLayoutParams();
-            miniLp.bottomMargin = dp(86) + bars.bottom;
+            miniLp.bottomMargin = dp(92) + bars.bottom;
             miniPlayer.setLayoutParams(miniLp);
             bottomNav.setTranslationY(0f);
             miniPlayer.setTranslationY(0f);
