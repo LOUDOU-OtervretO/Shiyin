@@ -3,6 +3,7 @@ package com.shiyin.audio;
 import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -12,6 +13,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -20,14 +22,19 @@ import android.provider.DocumentsContract;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
+import android.view.animation.PathInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -107,7 +114,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private static final String STATE_TAB = "current_tab";
     private static final int TAB_COUNT = 5;
 
-    private static final int SEARCH_WRAP_HEIGHT_DP = 66;
+    private static final long SEARCH_MORPH_DURATION_MS = 330L;
 
     private View pageHost;
     /** 1.0.8: the former search page is now the "Singles" page with an expandable search bar. */
@@ -115,16 +122,19 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private View singlesPage;
     private View recommendSearchToggle;
     private ImageView recommendSearchToggleIcon;
-    private View recommendSearchWrap;
+    private View recommendSearchInner;
+    private View recommendHeaderBrand;
     private EditText recommendSearchInput;
     private View recommendClearBtn;
     private View recommendSearchGo;
     private View singlesSearchToggle;
     private ImageView singlesSearchToggleIcon;
-    private View singlesSearchWrap;
+    private View singlesSearchInner;
+    private View singlesHeaderBrand;
     private View collectionsSearchToggle;
     private ImageView collectionsSearchToggleIcon;
-    private View collectionsSearchWrap;
+    private View collectionsSearchInner;
+    private View collectionsHeaderBrand;
     private EditText collectionsSearchInput;
     private View collectionsClearBtn;
     private View collectionsSearchGo;
@@ -154,6 +164,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private View historyClear;
 
     private LinearLayout singlesChipContainer;
+    private HorizontalScrollView singlesChipScroll;
+    private final List<TextView> singlesChannelChips = new ArrayList<>();
+    private View fadingOutPage;
     private RecyclerView singlesList;
     private View singlesLoadingView;
     private View singlesEmptyView;
@@ -402,16 +415,19 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         singlesPage = findViewById(R.id.singlesPage);
         recommendSearchToggle = findViewById(R.id.recommendSearchToggle);
         recommendSearchToggleIcon = findViewById(R.id.recommendSearchToggleIcon);
-        recommendSearchWrap = findViewById(R.id.recommendSearchWrap);
+        recommendSearchInner = findViewById(R.id.recommendSearchInner);
+        recommendHeaderBrand = findViewById(R.id.recommendHeaderBrand);
         recommendSearchInput = findViewById(R.id.recommendSearchInput);
         recommendClearBtn = findViewById(R.id.recommendClearBtn);
         recommendSearchGo = findViewById(R.id.recommendSearchGo);
         singlesSearchToggle = findViewById(R.id.singlesSearchToggle);
         singlesSearchToggleIcon = findViewById(R.id.singlesSearchToggleIcon);
-        singlesSearchWrap = findViewById(R.id.singlesSearchWrap);
+        singlesSearchInner = findViewById(R.id.singlesSearchInner);
+        singlesHeaderBrand = findViewById(R.id.singlesHeaderBrand);
         collectionsSearchToggle = findViewById(R.id.collectionsSearchToggle);
         collectionsSearchToggleIcon = findViewById(R.id.collectionsSearchToggleIcon);
-        collectionsSearchWrap = findViewById(R.id.collectionsSearchWrap);
+        collectionsSearchInner = findViewById(R.id.collectionsSearchInner);
+        collectionsHeaderBrand = findViewById(R.id.collectionsHeaderBrand);
         collectionsSearchInput = findViewById(R.id.collectionsSearchInput);
         collectionsClearBtn = findViewById(R.id.collectionsClearBtn);
         collectionsSearchGo = findViewById(R.id.collectionsSearchGo);
@@ -441,6 +457,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         historyClear = findViewById(R.id.historyClear);
 
         singlesChipContainer = findViewById(R.id.singlesChipContainer);
+        singlesChipScroll = findViewById(R.id.singlesChipScroll);
         singlesList = findViewById(R.id.singlesList);
         singlesLoadingView = findViewById(R.id.singlesLoading);
         singlesEmptyView = findViewById(R.id.singlesEmpty);
@@ -719,30 +736,71 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         buildSinglesChips();
     }
 
+    /** 1.1.1: builds channel chips once; taps only restyle in place so scroll positions never corrupt. */
     private void buildSinglesChips() {
         singlesChipContainer.removeAllViews();
+        singlesChannelChips.clear();
         for (int i = 0; i < SINGLE_CHANNEL_LABELS.length; i++) {
             final int index = i;
             String label = L10n.t(SINGLE_CHANNEL_LABELS[i]);
             TextView chip = makeChip(label, false);
-            boolean active = index == singlesChannel;
-            if (active) {
-                chip.setBackgroundResource(R.drawable.bg_nav_active);
-                chip.setTextColor(ContextCompat.getColor(this, R.color.accent_text));
-            }
-            chip.setOnClickListener(v -> {
-                if (index == singlesChannel) return;
-                singlesChannel = index;
-                singlesPageIndex = 1;
-                singlesHasMore = false;
-                singlesLoaded = false;
-                singlesTracks.clear();
-                singlesAdapter.setItems(singlesTracks);
-                buildSinglesChips();
-                if (index == 0) loadRankingSingles(); else loadSinglesPage(1, false, true);
-            });
+            chip.setOnClickListener(v -> selectSinglesChannel(index, chip));
             singlesChipContainer.addView(chip);
+            singlesChannelChips.add(chip);
         }
+        styleSinglesChannelChips(false);
+        if (singlesChipScroll != null) {
+            singlesChipScroll.scrollTo(0, 0);
+        }
+    }
+
+    private void selectSinglesChannel(int index, TextView chip) {
+        popChip(chip);
+        ensureChipVisible(singlesChipScroll, chip);
+        if (index == singlesChannel) return;
+        singlesChannel = index;
+        singlesPageIndex = 1;
+        singlesHasMore = false;
+        singlesLoaded = false;
+        singlesTracks.clear();
+        singlesAdapter.setItems(singlesTracks);
+        styleSinglesChannelChips(true);
+        if (singlesList != null) {
+            singlesList.animate().cancel();
+            singlesList.setAlpha(0.55f);
+            singlesList.animate().alpha(1f).setDuration(240)
+                    .setInterpolator(new PathInterpolator(0.2f, 0.85f, 0.25f, 1f)).start();
+        }
+        if (index == 0) loadRankingSingles(); else loadSinglesPage(1, false, true);
+    }
+
+    private void styleSinglesChannelChips(boolean animate) {
+        for (int i = 0; i < singlesChannelChips.size(); i++) {
+            TextView chip = singlesChannelChips.get(i);
+            animateChipSelected(chip, i == singlesChannel, animate);
+        }
+    }
+
+    /** Smoothly brings a partially clipped horizontal chip into full view; leaves settled chips still. */
+    private void ensureChipVisible(final HorizontalScrollView hsv, final View chip) {
+        if (hsv == null || chip == null) return;
+        hsv.post(() -> {
+            if (chip.getWidth() == 0 || hsv.getWidth() == 0) return;
+            int leftInScroll = chip.getLeft();
+            ViewParent p = chip.getParent();
+            while (p instanceof View && p != hsv) {
+                leftInScroll += ((View) p).getLeft();
+                p = ((View) p).getParent();
+            }
+            float screenLeft = leftInScroll - hsv.getScrollX();
+            float screenRight = screenLeft + chip.getWidth();
+            int margin = dp(22);
+            if (screenLeft < margin - dp(2) || screenRight > hsv.getWidth() - margin + dp(2)) {
+                int target = leftInScroll + chip.getWidth() / 2 - hsv.getWidth() / 2;
+                target = Math.max(0, target);
+                hsv.smoothScrollTo(target, 0);
+            }
+        });
     }
 
     private void refreshSingles() {
@@ -1226,6 +1284,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void setupSearchBar() {
+        initSearchMorph(recommendSearchToggle, recommendSearchToggleIcon, recommendSearchInner, recommendHeaderBrand);
+        initSearchMorph(singlesSearchToggle, singlesSearchToggleIcon, singlesSearchInner, singlesHeaderBrand);
+        initSearchMorph(collectionsSearchToggle, collectionsSearchToggleIcon, collectionsSearchInner, collectionsHeaderBrand);
         // The same collapsing pill lives on Recommend, Singles and Collections. Submitting from
         // Recommend or Collections always lands on Singles, where results can be flipped between
         // "单曲" and "合集".
@@ -1243,7 +1304,10 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             recommendSearchInput.setText("");
             recommendSearchInput.requestFocus();
         });
-        recommendSearchToggle.setOnClickListener(v -> toggleRecommendSearch());
+        recommendSearchToggle.setOnClickListener(v -> {
+            if (!recommendSearchExpanded) toggleRecommendSearch();
+        });
+        recommendSearchToggleIcon.setOnClickListener(v -> toggleRecommendSearch());
 
         collectionsSearchGo.setOnClickListener(v -> submitCollectionsSearch());
         collectionsSearchInput.setOnEditorActionListener((v, actionId, event) -> {
@@ -1262,9 +1326,15 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             }
             collectionsSearchInput.requestFocus();
         });
-        collectionsSearchToggle.setOnClickListener(v -> toggleCollectionsSearch());
+        collectionsSearchToggle.setOnClickListener(v -> {
+            if (!collectionsSearchExpanded) toggleCollectionsSearch();
+        });
+        collectionsSearchToggleIcon.setOnClickListener(v -> toggleCollectionsSearch());
 
-        singlesSearchToggle.setOnClickListener(v -> toggleSinglesSearch());
+        singlesSearchToggle.setOnClickListener(v -> {
+            if (!singlesSearchExpanded) toggleSinglesSearch();
+        });
+        singlesSearchToggleIcon.setOnClickListener(v -> toggleSinglesSearch());
         searchBtn.setOnClickListener(v -> doSearchFromInput());
         searchInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
@@ -1288,132 +1358,199 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void attachClearWatcher(final EditText input, final View clear) {
-        input.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+        // The right-end morph icon acts as the single close (x) button; keep inline clear hidden to avoid twin 'x' icons.
+        clear.setVisibility(View.GONE);
+    }
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                clear.setVisibility(s != null && s.length() > 0 ? View.VISIBLE : View.GONE);
-            }
+    // ---------------------------------------------------------------------
+    // 1.1.1: in-place circle -> rounded-rect search morph
+    // ---------------------------------------------------------------------
 
+    private void initSearchMorph(final View toggle, ImageView icon, View inner, View brand) {
+        if (toggle == null || icon == null || inner == null) return;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        toggle.setBackground(bg);
+        toggle.setTag(R.id.search_morph_bg, bg);
+        final float[] radius = {dp(21)};
+        toggle.setTag(R.id.search_morph_radius, radius);
+        toggle.setClipToOutline(true);
+        toggle.setOutlineProvider(new ViewOutlineProvider() {
             @Override
-            public void afterTextChanged(Editable s) {
+            public void getOutline(View view, Outline outline) {
+                float r = radius[0];
+                int w = view.getWidth();
+                int h = view.getHeight();
+                outline.setRoundRect(0, 0, w, h, Math.min(r, Math.min(w, h) / 2f));
             }
         });
+        icon.setImageTintList(null);
+        applySearchMorphFrame(toggle, icon, inner, brand, 0f, true);
     }
 
-    private void styleSearchToggle(ImageView icon, boolean expanded) {
-        if (icon == null) return;
-        icon.animate().cancel();
-        icon.setImageResource(expanded ? R.drawable.ic_close : R.drawable.ic_search);
-        // 1.0.9: a tiny rotate + overshoot pop makes the expand/collapse state change clearer.
-        icon.setAlpha(0.35f);
-        icon.setScaleX(0.72f);
-        icon.setScaleY(0.72f);
-        icon.setRotation(expanded ? -45f : 45f);
-        icon.animate()
-                .alpha(1f)
-                .scaleX(1f)
-                .scaleY(1f)
-                .rotation(0f)
-                .setDuration(230)
-                .setInterpolator(new OvershootInterpolator(1.9f))
-                .start();
+    private boolean morphIsRunning(View toggle) {
+        return toggle != null && toggle.getTag(R.id.search_morph_anim) instanceof Animator;
     }
 
-    /** Smoothly unfolds/folds a search bar by animating its wrapper height, alpha and offset. */
-    private void animateSearchWrap(final View wrap, final boolean expand, final Runnable onEnd) {
-        if (wrap == null) return;
+    private int morphTargetWidth(View toggle) {
+        ViewGroup parent = (ViewGroup) toggle.getParent();
+        int parentW = parent != null ? parent.getWidth() : 0;
+        if (parentW <= 0) {
+            parentW = getResources().getDisplayMetrics().widthPixels - dp(40);
+        }
+        return Math.max(dp(220), Math.min(parentW, dp(480)));
+    }
+
+    /**
+     * Expands the original 42dp circle leftwards into a rounded rectangle, right edge pinned.
+     * Inner content is pre-sized to the expanded width and anchored right so it never reflows:
+     * the expanding rounded outline simply reveals it from right to left.
+     */
+    private void morphSearch(final View toggle, final ImageView icon, final View inner, final View brand,
+                             final EditText input, final boolean expand, final boolean animate,
+                             final Runnable onEnd) {
+        if (toggle == null || icon == null || inner == null || input == null) return;
         final Runnable end = onEnd != null ? onEnd : () -> {
         };
-        Object running = wrap.getTag();
+        Object running = toggle.getTag(R.id.search_morph_anim);
         if (running instanceof Animator) ((Animator) running).cancel();
-        wrap.animate().cancel();
-        final int target = dp(SEARCH_WRAP_HEIGHT_DP);
-        if (expand) {
-            if (wrap.getVisibility() == View.VISIBLE && wrap.getHeight() >= target - dp(1)) {
-                end.run();
-                return;
-            }
-            ViewGroup.LayoutParams lp = wrap.getLayoutParams();
-            lp.height = 0;
-            wrap.setLayoutParams(lp);
-            wrap.setVisibility(View.VISIBLE);
-            wrap.setAlpha(0f);
-            wrap.setTranslationY(-dp(10));
-            ValueAnimator va = ValueAnimator.ofInt(0, target);
-            va.setDuration(250);
-            va.setInterpolator(new DecelerateInterpolator(1.8f));
-            va.addUpdateListener(a -> {
-                ViewGroup.LayoutParams p = wrap.getLayoutParams();
-                p.height = (Integer) a.getAnimatedValue();
-                wrap.setLayoutParams(p);
-            });
-            wrap.setTag(va);
-            va.start();
-            wrap.animate()
-                    .alpha(1f)
-                    .translationY(0f)
-                    .setDuration(240)
-                    .setInterpolator(new DecelerateInterpolator(1.5f))
-                    .withEndAction(() -> {
-                        wrap.setTag(null);
-                        end.run();
-                    })
-                    .start();
-        } else {
-            if (wrap.getVisibility() != View.VISIBLE) {
-                end.run();
-                return;
-            }
-            final int start = Math.max(wrap.getHeight(), dp(1));
-            final boolean[] canceled = {false};
-            ValueAnimator va = ValueAnimator.ofInt(start, 0);
-            va.setDuration(200);
-            va.setInterpolator(new DecelerateInterpolator(1.5f));
-            va.addUpdateListener(a -> {
-                ViewGroup.LayoutParams p = wrap.getLayoutParams();
-                p.height = (Integer) a.getAnimatedValue();
-                wrap.setLayoutParams(p);
-            });
-            va.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationCancel(Animator animation) {
-                    canceled[0] = true;
-                }
+        toggle.setTag(R.id.search_morph_anim, null);
 
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (canceled[0]) return;
-                    wrap.setTag(null);
-                    ViewGroup.LayoutParams p = wrap.getLayoutParams();
-                    p.height = 0;
-                    wrap.setLayoutParams(p);
-                    wrap.setVisibility(View.GONE);
-                    wrap.setAlpha(1f);
-                    wrap.setTranslationY(0f);
-                    end.run();
+        final int collapsedW = dp(42);
+        final int targetW = morphTargetWidth(toggle);
+        ViewGroup.LayoutParams ilp = inner.getLayoutParams();
+        if (ilp.width != targetW) {
+            ilp.width = targetW;
+            inner.setLayoutParams(ilp);
+        }
+        int curW = toggle.getLayoutParams().width > 0 ? toggle.getLayoutParams().width : collapsedW;
+        float curFrac = Math.max(0f, Math.min(1f,
+                (curW - collapsedW) / (float) Math.max(1, targetW - collapsedW)));
+        final float fromFrac = curFrac;
+        final float toFrac = expand ? 1f : 0f;
+
+        if (!animate || Math.abs(toFrac - fromFrac) < 0.002f) {
+            applySearchMorphFrame(toggle, icon, inner, brand, toFrac, toFrac <= 0f);
+            end.run();
+            return;
+        }
+
+        if (expand) {
+            inner.setVisibility(View.VISIBLE);
+        }
+        long duration = (long) (SEARCH_MORPH_DURATION_MS * Math.abs(toFrac - fromFrac));
+        duration = Math.max(150L, Math.min(SEARCH_MORPH_DURATION_MS, duration));
+        ValueAnimator va = ValueAnimator.ofFloat(fromFrac, toFrac);
+        va.setDuration(duration);
+        va.setInterpolator(new PathInterpolator(0.22f, 0.85f, 0.25f, 1f));
+        va.addUpdateListener(a -> {
+            float f = (Float) a.getAnimatedValue();
+            applySearchMorphFrame(toggle, icon, inner, brand, f, !expand && f <= 0.002f);
+        });
+        toggle.setTag(R.id.search_morph_anim, va);
+        va.addListener(new AnimatorListenerAdapter() {
+            private boolean canceled = false;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                canceled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (toggle.getTag(R.id.search_morph_anim) == animation) {
+                    toggle.setTag(R.id.search_morph_anim, null);
                 }
-            });
-            wrap.setTag(va);
-            va.start();
-            wrap.animate()
-                    .alpha(0f)
-                    .translationY(-dp(10))
-                    .setDuration(180)
-                    .setInterpolator(new DecelerateInterpolator())
-                    .start();
+                if (canceled) return;
+                applySearchMorphFrame(toggle, icon, inner, brand, toFrac, toFrac <= 0f);
+                end.run();
+            }
+        });
+        va.start();
+    }
+
+    private void applySearchMorphFrame(View toggle, ImageView icon, View inner, View brand,
+                                       float f, boolean innerHidden) {
+        int targetW = morphTargetWidth(toggle);
+        ViewGroup.LayoutParams ilp = inner.getLayoutParams();
+        if (ilp.width != targetW) {
+            ilp.width = targetW;
+            inner.setLayoutParams(ilp);
+        }
+        int collapsedW = dp(42);
+        int w = Math.round(collapsedW + (targetW - collapsedW) * f);
+        int h = Math.round(dp(42) + dp(2) * f);
+        ViewGroup.LayoutParams lp = toggle.getLayoutParams();
+        if (lp.width != w || lp.height != h) {
+            lp.width = w;
+            lp.height = h;
+            toggle.setLayoutParams(lp);
+        }
+        float radius = dp(21) + (dp(14) - dp(21)) * f;
+        Object rObj = toggle.getTag(R.id.search_morph_radius);
+        if (rObj instanceof float[]) {
+            ((float[]) rObj)[0] = radius;
+        }
+        Object bgObj = toggle.getTag(R.id.search_morph_bg);
+        ArgbEvaluator eval = new ArgbEvaluator();
+        if (bgObj instanceof GradientDrawable) {
+            GradientDrawable bg = (GradientDrawable) bgObj;
+            int fill = (int) eval.evaluate(f, ContextCompat.getColor(this, R.color.glass_fill),
+                    ContextCompat.getColor(this, R.color.pill_fill));
+            int stroke = (int) eval.evaluate(f, ContextCompat.getColor(this, R.color.glass_stroke_soft),
+                    ContextCompat.getColor(this, R.color.glass_stroke));
+            bg.setCornerRadius(radius);
+            bg.setColor(fill);
+            bg.setStroke(dp(1), stroke);
+        }
+        toggle.setClipToOutline(true);
+        toggle.invalidateOutline();
+
+        inner.setVisibility(innerHidden ? View.GONE : View.VISIBLE);
+        float innerAlpha = Math.max(0f, Math.min(1f, (f - 0.18f) / 0.52f));
+        inner.setAlpha(innerAlpha);
+
+        if (brand != null) {
+            float brandAlpha = 1f - Math.max(0f, Math.min(1f, f / 0.4f));
+            brand.setAlpha(brandAlpha);
+            brand.setTranslationX(-dp(12) * f);
+        }
+
+        int iconColor = (int) eval.evaluate(f, ContextCompat.getColor(this, R.color.accent),
+                ContextCompat.getColor(this, R.color.text_primary));
+        icon.setColorFilter(iconColor);
+        if (f < 0.5f) {
+            float p = f / 0.5f;
+            if (!Boolean.FALSE.equals(icon.getTag(R.id.search_morph_icon_state))) {
+                icon.setImageResource(R.drawable.ic_search);
+                icon.setTag(R.id.search_morph_icon_state, Boolean.FALSE);
+            }
+            float sc = 1f - 0.5f * p;
+            icon.setScaleX(sc);
+            icon.setScaleY(sc);
+            icon.setAlpha(1f - p);
+            icon.setRotation(-40f * p);
+        } else {
+            float p = (f - 0.5f) / 0.5f;
+            if (!Boolean.TRUE.equals(icon.getTag(R.id.search_morph_icon_state))) {
+                icon.setImageResource(R.drawable.ic_close);
+                icon.setTag(R.id.search_morph_icon_state, Boolean.TRUE);
+            }
+            float eased = (float) (1 - Math.pow(1 - p, 2));
+            float sc = 0.5f + 0.5f * eased;
+            icon.setScaleX(sc);
+            icon.setScaleY(sc);
+            icon.setAlpha(p);
+            icon.setRotation(40f * (1f - p));
         }
     }
 
     private void focusSearchInput(final EditText input) {
         input.postDelayed(() -> {
-            if (isFinishing()) return;
+            if (isFinishing() || !input.isShown()) return;
             input.requestFocus();
             showKeyboard(input);
-        }, 260);
+        }, 60);
     }
 
     private void toggleRecommendSearch() {
@@ -1422,15 +1559,24 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             return;
         }
         recommendSearchExpanded = true;
-        styleSearchToggle(recommendSearchToggleIcon, true);
-        animateSearchWrap(recommendSearchWrap, true, () -> focusSearchInput(recommendSearchInput));
+        morphSearch(recommendSearchToggle, recommendSearchToggleIcon, recommendSearchInner,
+                recommendHeaderBrand, recommendSearchInput, true, true, () -> {
+                    if (recommendSearchExpanded && !isFinishing()) focusSearchInput(recommendSearchInput);
+                });
     }
 
     private void collapseRecommendSearch() {
-        if (!recommendSearchExpanded) return;
+        collapseRecommendSearch(true);
+    }
+
+    private void collapseRecommendSearch(boolean animate) {
+        boolean wasExpanded = recommendSearchExpanded;
         recommendSearchExpanded = false;
-        styleSearchToggle(recommendSearchToggleIcon, false);
-        animateSearchWrap(recommendSearchWrap, false, () -> recommendSearchInput.clearFocus());
+        if (!wasExpanded && !morphIsRunning(recommendSearchToggle)) return;
+        recommendSearchInput.clearFocus();
+        if (wasExpanded) hideKeyboard();
+        morphSearch(recommendSearchToggle, recommendSearchToggleIcon, recommendSearchInner,
+                recommendHeaderBrand, recommendSearchInput, false, animate && wasExpanded, null);
     }
 
     private void submitRecommendSearch() {
@@ -1441,7 +1587,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             showKeyboard(recommendSearchInput);
             return;
         }
-        collapseRecommendSearch();
+        collapseRecommendSearch(false);
         hideKeyboard();
         launchSearch(q);
     }
@@ -1452,15 +1598,24 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             return;
         }
         collectionsSearchExpanded = true;
-        styleSearchToggle(collectionsSearchToggleIcon, true);
-        animateSearchWrap(collectionsSearchWrap, true, () -> focusSearchInput(collectionsSearchInput));
+        morphSearch(collectionsSearchToggle, collectionsSearchToggleIcon, collectionsSearchInner,
+                collectionsHeaderBrand, collectionsSearchInput, true, true, () -> {
+                    if (collectionsSearchExpanded && !isFinishing()) focusSearchInput(collectionsSearchInput);
+                });
     }
 
     private void collapseCollectionsSearch() {
-        if (!collectionsSearchExpanded) return;
+        collapseCollectionsSearch(true);
+    }
+
+    private void collapseCollectionsSearch(boolean animate) {
+        boolean wasExpanded = collectionsSearchExpanded;
         collectionsSearchExpanded = false;
-        styleSearchToggle(collectionsSearchToggleIcon, false);
-        animateSearchWrap(collectionsSearchWrap, false, () -> collectionsSearchInput.clearFocus());
+        if (!wasExpanded && !morphIsRunning(collectionsSearchToggle)) return;
+        collectionsSearchInput.clearFocus();
+        if (wasExpanded) hideKeyboard();
+        morphSearch(collectionsSearchToggle, collectionsSearchToggleIcon, collectionsSearchInner,
+                collectionsHeaderBrand, collectionsSearchInput, false, animate && wasExpanded, null);
     }
 
     private void submitCollectionsSearch() {
@@ -1471,7 +1626,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             showKeyboard(collectionsSearchInput);
             return;
         }
-        collapseCollectionsSearch();
+        collapseCollectionsSearch(false);
         hideKeyboard();
         launchSearch(q);
     }
@@ -1485,19 +1640,25 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void expandSinglesSearch(boolean focusInput) {
+        boolean animate = currentTab == TAB_SINGLES && searchPage != null
+                && searchPage.getVisibility() == View.VISIBLE;
         singlesSearchExpanded = true;
-        styleSearchToggle(singlesSearchToggleIcon, true);
-        animateSearchWrap(singlesSearchWrap, true, () -> {
-            if (focusInput) focusSearchInput(searchInput);
-        });
+        morphSearch(singlesSearchToggle, singlesSearchToggleIcon, singlesSearchInner,
+                singlesHeaderBrand, searchInput, true, animate, () -> {
+                    if (singlesSearchExpanded && focusInput && !isFinishing()) {
+                        focusSearchInput(searchInput);
+                    }
+                });
     }
 
     private void collapseSinglesSearch() {
-        if (!singlesSearchExpanded) return;
+        boolean wasExpanded = singlesSearchExpanded;
         singlesSearchExpanded = false;
-        styleSearchToggle(singlesSearchToggleIcon, false);
-        hideKeyboard();
-        animateSearchWrap(singlesSearchWrap, false, () -> searchInput.clearFocus());
+        if (!wasExpanded && !morphIsRunning(singlesSearchToggle)) return;
+        searchInput.clearFocus();
+        if (wasExpanded) hideKeyboard();
+        morphSearch(singlesSearchToggle, singlesSearchToggleIcon, singlesSearchInner,
+                singlesHeaderBrand, searchInput, false, wasExpanded, null);
     }
 
     /** Used by Recommend/Collections search: song results always open on the Singles tab. */
@@ -1505,13 +1666,23 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         if (keyword == null) return;
         final String kw = keyword.trim();
         if (kw.isEmpty()) return;
-        collapseRecommendSearch();
-        collapseCollectionsSearch();
+        collapseRecommendSearch(false);
+        collapseCollectionsSearch(false);
         switchTab(TAB_SINGLES);
         searchInput.setText(kw);
         searchInput.setSelection(kw.length());
         expandSinglesSearch(false);
+        searchInput.clearFocus();
+        recommendSearchInput.clearFocus();
+        collectionsSearchInput.clearFocus();
         performSearch(kw, false);
+        singlesSearchToggle.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                searchInput.clearFocus();
+                hideKeyboard();
+            }
+        }, 220);
     }
 
     private void setupChips() {
@@ -1532,21 +1703,121 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private TextView makeChip(String text, boolean history) {
         TextView chip = new TextView(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
         lp.rightMargin = dp(8);
-        lp.bottomMargin = dp(8);
+        lp.bottomMargin = 0;
         lp.gravity = Gravity.CENTER_VERTICAL;
         chip.setLayoutParams(lp);
-        chip.setBackgroundResource(history ? R.drawable.bg_chip_history : R.drawable.bg_chip);
+        chip.setMinWidth(dp(52));
+        if (history) {
+            chip.setBackgroundResource(R.drawable.bg_chip_history);
+        } else {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(dp(18));
+            bg.setColor(ContextCompat.getColor(this, R.color.glass_fill));
+            bg.setStroke(dp(1), ContextCompat.getColor(this, R.color.glass_stroke_soft));
+            chip.setBackground(bg);
+            chip.setTag(R.id.chip_bg_drawable, bg);
+            chip.setTag(R.id.chip_color_cache, new int[]{
+                    ContextCompat.getColor(this, R.color.glass_fill),
+                    ContextCompat.getColor(this, R.color.glass_stroke_soft),
+                    ContextCompat.getColor(this, R.color.chip_text)
+            });
+        }
         chip.setGravity(Gravity.CENTER);
-        chip.setPadding(dp(14), 0, dp(14), 0);
+        chip.setPadding(dp(15), 0, dp(15), 0);
         chip.setText(text);
         chip.setTextColor(ContextCompat.getColor(this, history ? R.color.accent_text : R.color.chip_text));
         chip.setTextSize(13);
         chip.setSingleLine(true);
         chip.setClickable(true);
         chip.setFocusable(true);
+        attachChipPressFeedback(chip);
         return chip;
+    }
+
+    /** Subtle press scale feedback that never consumes touch events (horizontal scroll stays smooth). */
+    private void attachChipPressFeedback(final TextView chip) {
+        chip.setOnTouchListener((v, ev) -> {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().cancel();
+                    v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90)
+                            .setInterpolator(new DecelerateInterpolator()).start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().cancel();
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(230)
+                            .setInterpolator(new OvershootInterpolator(2f)).start();
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private void popChip(TextView chip) {
+        if (chip == null) return;
+        chip.animate().cancel();
+        chip.setScaleX(0.94f);
+        chip.setScaleY(0.94f);
+        chip.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(new OvershootInterpolator(2.4f)).start();
+    }
+
+    /** Smoothly crossfades fill, stroke and text colors when a chip's selection state changes. */
+    private void animateChipSelected(final TextView chip, boolean selected, boolean animate) {
+        Object running = chip.getTag(R.id.chip_color_anim);
+        if (running instanceof Animator) ((Animator) running).cancel();
+
+        final int fillTo = ContextCompat.getColor(this, selected ? R.color.chip_active_fill : R.color.glass_fill);
+        final int strokeTo = ContextCompat.getColor(this, selected ? R.color.chip_active_stroke : R.color.glass_stroke_soft);
+        final int textTo = ContextCompat.getColor(this, selected ? R.color.accent_text : R.color.chip_text);
+
+        int fillFrom = fillTo;
+        int strokeFrom = strokeTo;
+        int[] cached = chip.getTag(R.id.chip_color_cache) instanceof int[]
+                ? (int[]) chip.getTag(R.id.chip_color_cache) : null;
+        if (cached != null && cached.length == 3) {
+            fillFrom = cached[0];
+            strokeFrom = cached[1];
+        }
+        final int textFrom = chip.getCurrentTextColor();
+        final int[] finalFrom = {fillFrom, strokeFrom};
+        final int[] outColors = {fillTo, strokeTo, textTo};
+
+        if (!animate || (fillFrom == fillTo && strokeFrom == strokeTo && textFrom == textTo)) {
+            applyChipColors(chip, outColors);
+            chip.setTag(R.id.chip_color_cache, new int[]{fillTo, strokeTo, textTo});
+            return;
+        }
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(200);
+        va.setInterpolator(new PathInterpolator(0.2f, 0.85f, 0.25f, 1f));
+        va.addUpdateListener(a -> {
+            float p = (Float) a.getAnimatedValue();
+            ArgbEvaluator eval = new ArgbEvaluator();
+            outColors[0] = (int) eval.evaluate(p, finalFrom[0], fillTo);
+            outColors[1] = (int) eval.evaluate(p, finalFrom[1], strokeTo);
+            outColors[2] = (int) eval.evaluate(p, textFrom, textTo);
+            applyChipColors(chip, outColors);
+            chip.setTag(R.id.chip_color_cache, new int[]{outColors[0], outColors[1], outColors[2]});
+        });
+        chip.setTag(R.id.chip_color_anim, va);
+        va.start();
+    }
+
+    private void applyChipColors(TextView chip, int[] colors) {
+        Object bgObj = chip.getTag(R.id.chip_bg_drawable);
+        if (bgObj instanceof GradientDrawable) {
+            GradientDrawable bg = (GradientDrawable) bgObj;
+            bg.setColor(colors[0]);
+            bg.setStroke(dp(1), colors[1]);
+        }
+        chip.setTextColor(colors[2]);
     }
 
     /** Rebuilds the history chips. Hidden entirely when there is no history yet. */
@@ -1743,29 +2014,38 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         int oldTab = currentTab;
         currentTab = tab;
 
-        if (tab != TAB_RECOMMEND) collapseRecommendSearch();
+        if (tab != TAB_RECOMMEND) collapseRecommendSearch(false);
         if (tab != TAB_COLLECTIONS) {
-            collapseCollectionsSearch();
+            collapseCollectionsSearch(false);
             if (collectionDetailVisible) closeCollectionDetail();
+        }
+
+        View visiblePage = tabView(tab);
+        View oldVisiblePage = tabView(oldTab);
+
+        if (fadingOutPage != null) {
+            View out = fadingOutPage;
+            fadingOutPage = null;
+            out.animate().cancel();
+            if (out != visiblePage) out.setVisibility(View.GONE);
+            resetPageTransform(out);
         }
 
         View[] pages = {searchPage, singlesPage, collectionsPage, downloadsPage, settingsPage};
         for (View page : pages) {
-            if (page == null) continue;
+            if (page == null || page == visiblePage) continue;
             page.animate().cancel();
-            page.setAlpha(1f);
-            page.setTranslationY(0f);
+            page.setVisibility(View.GONE);
+            resetPageTransform(page);
         }
-        searchPage.setVisibility(tab == TAB_SINGLES ? View.VISIBLE : View.GONE);
-        singlesPage.setVisibility(tab == TAB_RECOMMEND ? View.VISIBLE : View.GONE);
-        collectionsPage.setVisibility(tab == TAB_COLLECTIONS ? View.VISIBLE : View.GONE);
-        downloadsPage.setVisibility(tab == TAB_DOWNLOADS ? View.VISIBLE : View.GONE);
-        settingsPage.setVisibility(tab == TAB_SETTINGS ? View.VISIBLE : View.GONE);
-        View visiblePage = tab == TAB_RECOMMEND ? singlesPage
-                : tab == TAB_SINGLES ? searchPage
-                : tab == TAB_COLLECTIONS ? collectionsPage
-                : tab == TAB_DOWNLOADS ? downloadsPage : settingsPage;
-        if (changed) animatePageIn(visiblePage, tab > oldTab ? 1 : -1);
+
+        visiblePage.animate().cancel();
+        visiblePage.setVisibility(View.VISIBLE);
+        if (changed && oldVisiblePage != null && oldVisiblePage != visiblePage) {
+            animateTabTransition(visiblePage, oldVisiblePage, tab > oldTab ? 1 : -1);
+        } else {
+            resetPageTransform(visiblePage);
+        }
         navApplied = true;
 
         LiquidNavView.styleTab(navRecommend, navRecommendIcon, navRecommendText, tab == TAB_RECOMMEND);
@@ -1806,17 +2086,43 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         }
     }
 
-    /** 1.0.9: a restrained slide + fade when switching tabs, direction follows the nav order. */
-    private void animatePageIn(View page, int direction) {
-        if (page == null) return;
-        page.animate().cancel();
-        page.setAlpha(0f);
-        page.setTranslationY(dp(10) * direction);
-        page.animate()
+    private View tabView(int tab) {
+        return tab == TAB_RECOMMEND ? singlesPage
+                : tab == TAB_SINGLES ? searchPage
+                : tab == TAB_COLLECTIONS ? collectionsPage
+                : tab == TAB_DOWNLOADS ? downloadsPage : settingsPage;
+    }
+
+    private void resetPageTransform(View page) {
+        page.setAlpha(1f);
+        page.setTranslationY(0f);
+        page.setScaleX(1f);
+        page.setScaleY(1f);
+    }
+
+    /** 1.1.1: true crossfade + directional slide; safe under rapid tab taps. */
+    private void animateTabTransition(final View inPage, final View outPage, int direction) {
+        inPage.animate().cancel();
+        outPage.animate().cancel();
+        inPage.setAlpha(0f);
+        inPage.setTranslationY(dp(14) * direction);
+        fadingOutPage = outPage;
+        outPage.animate()
+                .alpha(0f)
+                .translationY(-dp(10) * direction)
+                .setDuration(170)
+                .setInterpolator(new PathInterpolator(0.4f, 0f, 0.2f, 1f))
+                .withEndAction(() -> {
+                    if (fadingOutPage == outPage) fadingOutPage = null;
+                    outPage.setVisibility(View.GONE);
+                    resetPageTransform(outPage);
+                })
+                .start();
+        inPage.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setDuration(220)
-                .setInterpolator(new DecelerateInterpolator(1.7f))
+                .setDuration(270)
+                .setInterpolator(new PathInterpolator(0.2f, 0.85f, 0.25f, 1f))
                 .start();
     }
 
@@ -2107,6 +2413,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             showKeyboard(searchInput);
             return;
         }
+        searchInput.clearFocus();
         performSearch(q, false);
     }
 

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="search_morph_bg" type="id" />
+    <item name="search_morph_radius" type="id" />
+    <item name="search_morph_anim" type="id" />
+    <item name="search_morph_icon_state" type="id" />
+    <item name="chip_bg_drawable" type="id" />
+    <item name="chip_color_anim" type="id" />
+    <item name="chip_color_cache" type="id" />
+</resources>

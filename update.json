@@ -1,6 +1,6 @@
 {
-  "version": "1.1.0",
-  "notes": "1.1.0：液态玻璃底栏显示效果全面升级，水滴透镜更通透自然、标签固定原位不偏移，深浅色与中英文标签适配更清晰；按住跟手与回弹更顺滑，静置自动停帧更省电；下载页「粘贴 B 站链接下载」输入框与按钮整体放大，粘贴提取音频更顺手。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.1.0",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.1.0/AbuMusic-1.1.0.apk"
+  "version": "1.1.1",
+  "notes": "1.1.1：修复推荐页分类标签偶尔被裁断一半的问题，选中后平滑高亮并自动滚到完整可见位置；推荐、单曲、合集右上角搜索圆钮点击后在原位向左展开成圆矩形，再次点击或返回即可收回；搜索框右侧按钮更简洁，提交后自动收起键盘；底部导航切换与标签触控动画更顺滑。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.1.1",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.1.1/AbuMusic-1.1.1.apk"
 }

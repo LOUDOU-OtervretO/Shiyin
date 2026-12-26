@@ -45,6 +45,8 @@
     <color name="progress_track">#1F0B1220</color>
     <color name="chip_text">#2B3550</color>
     <color name="chip_pressed">#26FF5E8A</color>
+    <color name="chip_active_fill">#2EFF5E8A</color>
+    <color name="chip_active_stroke">#80FF5E8A</color>
     <color name="scrim_start">#D9F4F6FC</color>
     <color name="scrim_mid">#EDF4F6FC</color>
     <color name="scrim_end">#FAF4F6FC</color>
