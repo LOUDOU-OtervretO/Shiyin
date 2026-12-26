@@ -6,12 +6,17 @@ on:
       - .github/workflows/publish-v1.1.0.yml
   workflow_dispatch:
 
+concurrency:
+  group: publish-v1-1-0
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,7 +26,7 @@ jobs:
       - name: Sync v1.1.0 source
         run: |
           set -euo pipefail
-          curl -fL --retry 5 --retry-delay 3 -o /tmp/shiyin-v110-source.zip "https://aka.doubaocdn.com/s/q0GE2MuADv"
+          curl -fsL --connect-timeout 15 --max-time 120 --retry 3 --retry-delay 2 -o /tmp/shiyin-v110-source.zip "https://aka.doubaocdn.com/s/q0GE2MuADv"
           echo "95A7E574A5FB9E20285E4E2154E949801E9B30829A45BEFF1C8C5E239E99640F  /tmp/shiyin-v110-source.zip" | sha256sum -c -
           rm -rf /tmp/shiyin-src && mkdir -p /tmp/shiyin-src
           unzip -q /tmp/shiyin-v110-source.zip -d /tmp/shiyin-src
@@ -45,7 +50,42 @@ jobs:
       - name: Download and verify signed APK
         run: |
           set -euo pipefail
-          curl -fL --retry 5 --retry-delay 3 -o AbuMusic-1.1.0.apk "https://aka.doubaocdn.com/s/v1PDHxIlOF"
+          URL="https://aka.doubaocdn.com/s/1lIraI9ZmM"
+          TOTAL=54957140
+          CHUNKS=8
+          CHUNK_SIZE=$(( (TOTAL + CHUNKS - 1) / CHUNKS ))
+          rm -f /tmp/apk-part-* /tmp/apk-part-*.tmp
+          pids=()
+          for i in $(seq 0 $((CHUNKS - 1))); do
+            start=$((i * CHUNK_SIZE))
+            end=$(( (i + 1) * CHUNK_SIZE - 1 ))
+            if [ "$end" -ge "$TOTAL" ]; then end=$((TOTAL - 1)); fi
+            (
+              want=$((end - start + 1))
+              part="/tmp/apk-part-$i"
+              for attempt in 1 2 3 4 5 6; do
+                rm -f "$part"
+                if curl -fsL --connect-timeout 15 --max-time 100 --speed-limit 20480 --speed-time 15 -r "${start}-${end}" "$URL" -o "$part"; then
+                  sz=$(stat -c%s "$part")
+                  if [ "$sz" -eq "$want" ]; then
+                    echo "Chunk $i done ($sz bytes)"
+                    exit 0
+                  fi
+                fi
+                echo "Retrying chunk $i (attempt $attempt)..." >&2
+                sleep 3
+              done
+              echo "Chunk $i failed after retries" >&2
+              exit 1
+            ) &
+            pids+=("$!")
+          done
+          for p in "${pids[@]}"; do
+            wait "$p"
+          done
+          cat $(for i in $(seq 0 $((CHUNKS - 1))); do echo "/tmp/apk-part-$i"; done) > AbuMusic-1.1.0.apk
+          rm -f /tmp/apk-part-*
+          test "$(stat -c%s AbuMusic-1.1.0.apk)" -eq "$TOTAL"
           echo "3BC6ACAB706A1C5EEAC8F5BDBCAC896641269AA6D8BF4E5D20B43A35252B5BCD  AbuMusic-1.1.0.apk" | sha256sum -c -
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
           if [ -n "$APKSIGNER" ]; then
