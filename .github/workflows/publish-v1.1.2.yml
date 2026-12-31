@@ -125,4 +125,4 @@ jobs:
               --notes-file docs/release-1.1.2.md \
               --latest
           fi
-          gh release view v1.1.2 --repo "$GITHUB_REPOSITORY" --json tag_name,isDraft,isPrerelease,url,assets
+          gh release view v1.1.2 --repo "$GITHUB_REPOSITORY"
