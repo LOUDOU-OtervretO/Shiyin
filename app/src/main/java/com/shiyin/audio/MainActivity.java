@@ -33,6 +33,8 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.EditText;
+import android.widget.GridLayout;
+import android.widget.ScrollView;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
@@ -71,6 +73,7 @@ import com.shiyin.audio.net.UpdateChecker;
 import com.shiyin.audio.player.PlaybackController;
 import com.shiyin.audio.ui.CollectionAdapter;
 import com.shiyin.audio.ui.DownloadAdapter;
+import com.shiyin.audio.ui.DiscoverAdapters;
 import com.shiyin.audio.ui.DownloadDialogs;
 import com.shiyin.audio.ui.LiquidNavView;
 import com.shiyin.audio.ui.TrackAdapter;
@@ -94,25 +97,51 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     };
 
     /** 1.0.8: channels on the "单曲" tab. Index 0 uses Bilibili's music ranking; the rest search. */
-    private static final String[] SINGLE_CHANNEL_LABELS = {
-            "B站热歌", "华语流行", "动漫OST", "纯音乐", "粤语经典",
-            "英文流行", "古风", "说唱", "摇滚"
+    private static final class SceneDef {
+        final String title, symbol, tag, sub, query;
+        final int startColor, endColor;
+        SceneDef(String title, String symbol, String tag, String sub, String query, int startColor, int endColor) {
+            this.title = title;
+            this.symbol = symbol;
+            this.tag = tag;
+            this.sub = sub;
+            this.query = query;
+            this.startColor = startColor;
+            this.endColor = endColor;
+        }
+    }
+
+    private static final SceneDef[] DISCOVER_SCENES = {
+            new SceneDef("学习专注", "LO-FI", "学习", "专注刷题也能听的节奏", "Lo-Fi 纯音乐", 0xFF6366F1, 0xFF3B82F6),
+            new SceneDef("通勤路上", "DRIVE", "通勤", "车窗外的城市旋律", "华语热歌", 0xFF06B6D4, 0xFF2563EB),
+            new SceneDef("运动燃脂", "GYM", "运动", "燃起来的鼓点与吉他", "燃向摇滚歌曲", 0xFFEF4444, 0xFFF97316),
+            new SceneDef("深夜港乐", "NIGHT", "港乐", "夜里最动人的粤语情歌", "粤语情歌", 0xFF6D28D9, 0xFF1E1B4B),
+            new SceneDef("二次元", "ACG", "动漫", "开口跪的动漫名曲", "动漫主题曲", 0xFFEC4899, 0xFF8B5CF6),
+            new SceneDef("国风戏腔", "CN-POP", "国风", "婉转戏腔与东方诗意", "国风戏腔歌曲", 0xFFD97706, 0xFF9A3412),
+            new SceneDef("欧美热单", "POP", "欧美", "循环一整天的英文热单", "欧美流行英文歌", 0xFF10B981, 0xFF0F766E),
+            new SceneDef("纯音助眠", "SLEEP", "助眠", "轻柔钢琴陪你入眠", "钢琴纯音乐", 0xFF64748B, 0xFF1E293B)
     };
-    private static final String[] SINGLE_CHANNEL_QUERIES = {
-            "", "华语流行 无损 单曲", "动漫OST 主题曲", "纯音乐 治愈 钢琴", "粤语经典 无损",
-            "英文歌 无损", "国风 无损 单曲", "中文说唱 歌曲", "摇滚 乐队 现场"
+
+    private static final SceneDef[] DAILY_THEMES = {
+            new SceneDef("周一提神华语", "MON", "华语", "开启新一周的旋律", "华语热歌", 0xFFFF6B9D, 0xFF8B5CF6),
+            new SceneDef("日系治愈时刻", "TUE", "日系", "温柔嗓音陪你放松", "日语治愈歌曲", 0xFFEC4899, 0xFF6366F1),
+            new SceneDef("欧美流行金曲", "WED", "欧美", "耳机里的国际热单", "欧美流行歌曲", 0xFF3B82F6, 0xFF06B6D4),
+            new SceneDef("港乐时光机", "THU", "港乐", "百听不厌的港乐浪漫，越夜越动听", "粤语经典", 0xFFF59E0B, 0xFFDB2777),
+            new SceneDef("周末前夜派对", "FRI", "派对", "把节奏开到最大", "电音嗨歌", 0xFF8B5CF6, 0xFFEC4899),
+            new SceneDef("二次元神曲祭", "SAT", "ACG", "热血与泪目的主题曲", "动漫OP神曲", 0xFFEF4444, 0xFFF97316),
+            new SceneDef("周末慵懒午后", "SUN", "轻音", "慢下来的松弛时光", "民谣歌曲", 0xFF14B8A6, 0xFF22C55E)
     };
-    private static final int RANKING_BATCH_SIZE = 12;
 
     private static final int REQ_NOTIFICATIONS = 1001;
-    /** 1.0.8: Recommend / Singles / Collections / Downloads / Settings. */
+    /** 1.1.1.1: Recommend / Music (Singles + Collections fusion) / Downloads / Settings. */
     private static final int TAB_RECOMMEND = 0;
-    private static final int TAB_SINGLES = 1;
-    private static final int TAB_COLLECTIONS = 2;
-    private static final int TAB_DOWNLOADS = 3;
-    private static final int TAB_SETTINGS = 4;
+    private static final int TAB_SINGLES = 1; // 音乐融合页
+    private static final int TAB_DOWNLOADS = 2;
+    private static final int TAB_SETTINGS = 3;
     private static final String STATE_TAB = "current_tab";
-    private static final int TAB_COUNT = 5;
+    private static final int TAB_COUNT = 4;
+    private static final int MUSIC_SEG_SINGLES = 0;
+    private static final int MUSIC_SEG_COLLECTIONS = 1;
 
     private static final long SEARCH_MORPH_DURATION_MS = 330L;
 
@@ -163,21 +192,44 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private ViewGroup historyChips;
     private View historyClear;
 
-    private LinearLayout singlesChipContainer;
-    private HorizontalScrollView singlesChipScroll;
-    private final List<TextView> singlesChannelChips = new ArrayList<>();
     private View fadingOutPage;
-    private RecyclerView singlesList;
-    private View singlesLoadingView;
-    private View singlesEmptyView;
-    private TextView singlesEmptyTitle;
-    private TextView singlesEmptySubtitle;
-    private TextView singlesEmptyAction;
-    private TextView singlesSectionTitle;
-    private TextView singlesSectionSubtitle;
-    private TextView singlesPlayAll;
-    private TextView singlesRefresh;
-    private TextView singlesHeroCount;
+    private ScrollView recommendHomeScroll;
+    private android.widget.GridLayout recSceneGrid;
+    private TextView recHeroTitle, recHeroSub, recHeroMeta, recHeroPlay, recHeroNext, recRankSub, recRankPlayAll;
+    private ShapeableImageView recHeroCover;
+    private RecyclerView recRankStrip, recArtistStrip, recMixStrip, recDetailList, recMixGrid;
+    private TextView recMixGridFooter;
+    private View recDetailPage, recDetailLoading, recDetailEmpty, recDetailBack, recDetailRetry;
+    private TextView recDetailHeading, recDetailSubheading, recDetailTitle, recDetailDesc, recDetailPlayAll, recDetailCount;
+    private TextView recDetailSymbol, recDetailTag, recDetailEmptyTitle, recDetailEmptySub;
+    private LinearLayout recDetailBanner;
+    private FrameLayout recDetailArt;
+    private DiscoverAdapters.RankAdapter recRankAdapter;
+    private DiscoverAdapters.ArtistAdapter recArtistAdapter;
+    private DiscoverAdapters.MixAdapter recMixAdapter;
+    private DiscoverAdapters.MixGridAdapter recMixGridAdapter;
+    private TrackAdapter recDetailAdapter;
+    private final List<Track> heroTracks = new ArrayList<>();
+    private final List<Track> rankTracks = new ArrayList<>();
+    private final List<Track> mixTracks = new ArrayList<>();
+    private final List<Track> mixGridTracks = new ArrayList<>();
+    private int mixGridPage = 1, mixGridReqSeq = 0;
+    private boolean mixGridLoading = false, mixGridHasMore = true;
+    private int recDetailAutoFills = 0;
+    private final java.util.ArrayDeque<Runnable> discoverNetQueue = new java.util.ArrayDeque<>();
+    private boolean discoverNetBusy = false;
+    private long discoverLastFinishAt = 0L;
+    private final android.os.Handler discoverHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable discoverPumpRunnable = this::pumpDiscoverQueue;
+    private final List<Track> recDetailTracks = new ArrayList<>();
+    private final List<DiscoverAdapters.ArtistItem> discoverArtists = new ArrayList<>();
+    private int heroThemeIndex = -1;
+    private int heroReqSeq = 0;
+    private boolean heroLoading = false, mixLoading = false;
+    private boolean recDetailVisible = false, recDetailLoadingNow = false, recDetailHasMore = true;
+    private int recDetailPageNum = 1, recDetailReqSeq = 0;
+    private String recDetailQuery = "";
+
 
     private RecyclerView collectionGrid;
     private RecyclerView collectionTrackList;
@@ -221,9 +273,13 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private ViewGroup navSingles;
     private TextView navSinglesText;
     private ImageView navSinglesIcon;
-    private ViewGroup navCollections;
-    private TextView navCollectionsText;
-    private ImageView navCollectionsIcon;
+    private View musicPage;
+    private LinearLayout musicSegmentTrack;
+    private TextView musicSegSingles;
+    private TextView musicSegCollections;
+    private TextView musicHeaderTitle;
+    private TextView musicHeaderSubtitle;
+    private int musicSegment = MUSIC_SEG_SINGLES;
     private ViewGroup navDownloads;
     private TextView navDownloadsText;
     private ImageView navDownloadsIcon;
@@ -254,7 +310,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private TextView modeSingle;
 
     private TrackAdapter trackAdapter;
-    private TrackAdapter singlesAdapter;
     private TrackAdapter collectionTrackAdapter;
     private CollectionAdapter collectionGridAdapter;
     private DownloadAdapter downloadAdapter;
@@ -284,18 +339,11 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private boolean checkingUpdate = false;
 
     // Singles recommendations state
-    private final List<Track> singlesTracks = new ArrayList<>();
     private final List<Track> singlesRanking = new ArrayList<>();
-    private int singlesChannel = 0;
-    private int singlesPageIndex = 1;
-    private int singlesNumPages = 1;
-    private int singlesReqSeq = 0;
-    private int rankingBatch = 0;
     private boolean singlesLoading = false;
-    private boolean singlesLoadingMore = false;
-    private boolean singlesHasMore = false;
-    private boolean singlesLoaded = false;
     private boolean rankingLoaded = false;
+    private int rankingReqSeq = 0;
+
 
     // Collections state
     private final List<MusicCollection> collections = MusicCollection.all();
@@ -365,6 +413,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         setupChips();
         setupSingles();
         setupCollections();
+        setupMusicSegment();
         setupNavigation();
         setupSettings();
         setupMiniPlayer();
@@ -412,6 +461,12 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     private void bindViews() {
         pageHost = findViewById(R.id.pageHost);
         searchPage = findViewById(R.id.searchPage);
+        musicPage = findViewById(R.id.musicPage);
+        musicSegmentTrack = findViewById(R.id.musicSegmentTrack);
+        musicSegSingles = findViewById(R.id.musicSegSingles);
+        musicSegCollections = findViewById(R.id.musicSegCollections);
+        musicHeaderTitle = findViewById(R.id.musicHeaderTitle);
+        musicHeaderSubtitle = findViewById(R.id.musicHeaderSubtitle);
         singlesPage = findViewById(R.id.singlesPage);
         recommendSearchToggle = findViewById(R.id.recommendSearchToggle);
         recommendSearchToggleIcon = findViewById(R.id.recommendSearchToggleIcon);
@@ -456,19 +511,40 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         historyChips = findViewById(R.id.historyChips);
         historyClear = findViewById(R.id.historyClear);
 
-        singlesChipContainer = findViewById(R.id.singlesChipContainer);
-        singlesChipScroll = findViewById(R.id.singlesChipScroll);
-        singlesList = findViewById(R.id.singlesList);
-        singlesLoadingView = findViewById(R.id.singlesLoading);
-        singlesEmptyView = findViewById(R.id.singlesEmpty);
-        singlesEmptyTitle = findViewById(R.id.singlesEmptyTitle);
-        singlesEmptySubtitle = findViewById(R.id.singlesEmptySubtitle);
-        singlesEmptyAction = findViewById(R.id.singlesEmptyAction);
-        singlesSectionTitle = findViewById(R.id.singlesSectionTitle);
-        singlesSectionSubtitle = findViewById(R.id.singlesSectionSubtitle);
-        singlesPlayAll = findViewById(R.id.singlesPlayAll);
-        singlesRefresh = findViewById(R.id.singlesRefresh);
-        singlesHeroCount = findViewById(R.id.singlesHeroCount);
+        recommendHomeScroll = findViewById(R.id.recommendHomeScroll);
+        recSceneGrid = findViewById(R.id.recSceneGrid);
+        recHeroTitle = findViewById(R.id.recHeroTitle);
+        recHeroSub = findViewById(R.id.recHeroSub);
+        recHeroMeta = findViewById(R.id.recHeroMeta);
+        recHeroCover = findViewById(R.id.recHeroCover);
+        recHeroPlay = findViewById(R.id.recHeroPlay);
+        recHeroNext = findViewById(R.id.recHeroNext);
+        recRankSub = findViewById(R.id.recRankSub);
+        recRankPlayAll = findViewById(R.id.recRankPlayAll);
+        recRankStrip = findViewById(R.id.recRankStrip);
+        recArtistStrip = findViewById(R.id.recArtistStrip);
+        recMixStrip = findViewById(R.id.recMixStrip);
+        recMixGrid = findViewById(R.id.recMixGrid);
+        recMixGridFooter = findViewById(R.id.recMixGridFooter);
+        recDetailPage = findViewById(R.id.recDetailPage);
+        recDetailHeading = findViewById(R.id.recDetailHeading);
+        recDetailSubheading = findViewById(R.id.recDetailSubheading);
+        recDetailBanner = findViewById(R.id.recDetailBanner);
+        recDetailArt = findViewById(R.id.recDetailArt);
+        recDetailSymbol = findViewById(R.id.recDetailSymbol);
+        recDetailTag = findViewById(R.id.recDetailTag);
+        recDetailTitle = findViewById(R.id.recDetailTitle);
+        recDetailDesc = findViewById(R.id.recDetailDesc);
+        recDetailPlayAll = findViewById(R.id.recDetailPlayAll);
+        recDetailCount = findViewById(R.id.recDetailCount);
+        recDetailList = findViewById(R.id.recDetailList);
+        recDetailLoading = findViewById(R.id.recDetailLoading);
+        recDetailEmpty = findViewById(R.id.recDetailEmpty);
+        recDetailEmptyTitle = findViewById(R.id.recDetailEmptyTitle);
+        recDetailEmptySub = findViewById(R.id.recDetailEmptySub);
+        recDetailBack = findViewById(R.id.recDetailBack);
+        recDetailRetry = findViewById(R.id.recDetailRetry);
+
 
         collectionGrid = findViewById(R.id.collectionGrid);
         collectionTrackList = findViewById(R.id.collectionTrackList);
@@ -511,9 +587,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         navSingles = findViewById(R.id.navSingles);
         navSinglesText = findViewById(R.id.navSinglesText);
         navSinglesIcon = findViewById(R.id.navSinglesIcon);
-        navCollections = findViewById(R.id.navCollections);
-        navCollectionsText = findViewById(R.id.navCollectionsText);
-        navCollectionsIcon = findViewById(R.id.navCollectionsIcon);
         navDownloads = findViewById(R.id.navDownloads);
         navDownloadsText = findViewById(R.id.navDownloadsText);
         navDownloadsIcon = findViewById(R.id.navDownloadsIcon);
@@ -544,34 +617,30 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         modeSingle = findViewById(R.id.modeSingle);
     }
 
-    /** 1.0.8: five labeled tabs share the capsule width, so English labels stay compact. */
-        /** 1.1.0.1: vertical icon-above-label tabs (iOS 26 / Coolapk style), compact and font-safe. */
+    /** 1.1.1.1: four labeled tabs (Recommend / Music / Downloads / Settings), compact and font-safe. */
     private void applyNavLabelStyle() {
         int lang = L10n.lang();
         boolean en = lang == L10n.LANG_EN;
         boolean tw = lang == L10n.LANG_ZH_TW;
         if (en) {
             navRecommendText.setText("Picks");
-            navSinglesText.setText("Songs");
-            navCollectionsText.setText("Sets");
+            navSinglesText.setText("Music");
             navDownloadsText.setText("Saved");
             navSettingsText.setText("Settings");
         } else if (tw) {
             navRecommendText.setText("推薦");
-            navSinglesText.setText("單曲");
-            navCollectionsText.setText("合集");
+            navSinglesText.setText("音樂");
             navDownloadsText.setText("下載");
             navSettingsText.setText("設定");
         } else {
             navRecommendText.setText("推荐");
-            navSinglesText.setText("单曲");
-            navCollectionsText.setText("合集");
+            navSinglesText.setText("音乐");
             navDownloadsText.setText("下载");
             navSettingsText.setText("设置");
         }
-        TextView[] labels = {navRecommendText, navSinglesText, navCollectionsText, navDownloadsText, navSettingsText};
+        TextView[] labels = {navRecommendText, navSinglesText, navDownloadsText, navSettingsText};
         for (TextView tv : labels) {
-            tv.setTextSize(en ? 9.8f : 10.8f);
+            tv.setTextSize(en ? 10.8f : 11.2f);
             tv.setIncludeFontPadding(false);
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) tv.getLayoutParams();
             lp.setMarginStart(0);
@@ -579,12 +648,16 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             lp.topMargin = dp(2);
             tv.setLayoutParams(lp);
         }
-        int iconSize = dp(en ? 20 : 22);
+        int iconSize = dp(en ? 21 : 22);
         setNavIconSize(navRecommendIcon, iconSize);
         setNavIconSize(navSinglesIcon, iconSize);
-        setNavIconSize(navCollectionsIcon, iconSize);
         setNavIconSize(navDownloadsIcon, iconSize);
         setNavIconSize(navSettingsIcon, iconSize);
+
+        if (musicHeaderTitle != null) musicHeaderTitle.setText(L10n.t("音乐"));
+        if (musicHeaderSubtitle != null) musicHeaderSubtitle.setText(L10n.t("单曲与合集 · 融合听"));
+        if (musicSegSingles != null) musicSegSingles.setText(L10n.t("单曲"));
+        if (musicSegCollections != null) musicSegCollections.setText(L10n.t("合集"));
     }
 
     private void setNavIconSize(ImageView icon, int sizePx) {
@@ -593,6 +666,73 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         lp.width = sizePx;
         lp.height = sizePx;
         icon.setLayoutParams(lp);
+    }
+
+    // ------------------------------------------------------------------
+    // 1.1.1.1: fused Music page (Singles + Collections) segment control
+    // ------------------------------------------------------------------
+
+    private void setupMusicSegment() {
+        musicSegSingles.setOnClickListener(v -> selectMusicSegment(MUSIC_SEG_SINGLES));
+        musicSegCollections.setOnClickListener(v -> selectMusicSegment(MUSIC_SEG_COLLECTIONS));
+        applyMusicSegmentUi();
+    }
+
+    private void selectMusicSegment(int seg) {
+        if (seg != MUSIC_SEG_SINGLES && seg != MUSIC_SEG_COLLECTIONS) return;
+        boolean changed = musicSegment != seg;
+        musicSegment = seg;
+        hideKeyboard();
+        if (seg == MUSIC_SEG_SINGLES) {
+            if (collectionDetailVisible) closeCollectionDetail();
+        } else {
+            if (!collectionDetailVisible) refreshCollectionsView();
+        }
+        applyMusicSegmentUi();
+        if (changed) {
+            View panel = seg == MUSIC_SEG_SINGLES ? searchPage : collectionsPage;
+            panel.animate().cancel();
+            panel.setAlpha(0f);
+            panel.setTranslationY(dp(8));
+            panel.animate().alpha(1f).translationY(0f).setDuration(210)
+                    .setInterpolator(new DecelerateInterpolator(1.6f)).start();
+        }
+    }
+
+    private void applyMusicSegmentUi() {
+        if (musicSegmentTrack == null || musicSegSingles == null || musicSegCollections == null) return;
+        GradientDrawable trackBg = new GradientDrawable();
+        trackBg.setShape(GradientDrawable.RECTANGLE);
+        trackBg.setCornerRadius(dp(18));
+        trackBg.setColor(ContextCompat.getColor(this, R.color.glass_fill));
+        trackBg.setStroke(dp(1), ContextCompat.getColor(this, R.color.glass_stroke_soft));
+        musicSegmentTrack.setBackground(trackBg);
+
+        styleMusicSegmentButton(musicSegSingles, musicSegment == MUSIC_SEG_SINGLES);
+        styleMusicSegmentButton(musicSegCollections, musicSegment == MUSIC_SEG_COLLECTIONS);
+
+        boolean singlesVisible = musicSegment == MUSIC_SEG_SINGLES;
+        if (searchPage.getVisibility() != (singlesVisible ? View.VISIBLE : View.GONE)) {
+            searchPage.setVisibility(singlesVisible ? View.VISIBLE : View.GONE);
+        }
+        if (collectionsPage.getVisibility() != (singlesVisible ? View.GONE : View.VISIBLE)) {
+            collectionsPage.setVisibility(singlesVisible ? View.GONE : View.VISIBLE);
+        }
+    }
+
+    private void styleMusicSegmentButton(TextView btn, boolean active) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(dp(15));
+        if (active) {
+            bg.setColor(ContextCompat.getColor(this, R.color.chip_active_fill));
+            bg.setStroke(dp(1), ContextCompat.getColor(this, R.color.chip_active_stroke));
+            btn.setTextColor(ContextCompat.getColor(this, R.color.accent_text));
+        } else {
+            bg.setColor(Color.TRANSPARENT);
+            btn.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+        }
+        btn.setBackground(bg);
     }
 
     private void applyInsets() {
@@ -649,35 +789,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         });
 
         // Singles recommendations
-        singlesAdapter = new TrackAdapter(new TrackAdapter.Listener() {
-            @Override
-            public void onTrackClick(int position) {
-                playTrackList(singlesTracks, position);
-            }
-
-            @Override
-            public void onTrackDownload(int position) {
-                if (position >= 0 && position < singlesTracks.size()) {
-                    DownloadDialogs.show(MainActivity.this, singlesTracks.get(position));
-                }
-            }
-        });
-        singlesList.setLayoutManager(new LinearLayoutManager(this));
-        singlesList.setAdapter(singlesAdapter);
-        singlesList.setItemAnimator(null);
-        singlesList.addOnScrollListener(new RecyclerView.OnScrollListener() {
-            @Override
-            public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                if (dy > 0) prefetchVisibleTracks(singlesAdapter, singlesList, singlesTracks);
-                if (dy <= 0 || singlesLoadingMore || !singlesHasMore || singlesChannel == 0) return;
-                LinearLayoutManager lm = (LinearLayoutManager) recyclerView.getLayoutManager();
-                if (lm == null) return;
-                if (lm.findLastVisibleItemPosition() >= singlesTracks.size() - 4) {
-                    loadSinglesPage(singlesPageIndex + 1, true, false);
-                }
-            }
-        });
-
         // Collection grid + detail list
         collectionGridAdapter = new CollectionAdapter(collections, this::openCollection);
         collectionGrid.setLayoutManager(new GridLayoutManager(this, 2));
@@ -724,330 +835,572 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     // ---------------------------------------------------------------------
 
     private void setupSingles() {
-        singlesPlayAll.setOnClickListener(v -> {
-            if (singlesTracks.isEmpty()) {
-                Toast.makeText(this, L10n.t("还没有可播放的推荐歌曲"), Toast.LENGTH_SHORT).show();
-            } else {
-                playTrackList(singlesTracks, 0);
-            }
-        });
-        singlesRefresh.setOnClickListener(v -> refreshSingles());
-        singlesEmptyAction.setOnClickListener(v -> retrySingles());
-        buildSinglesChips();
-    }
+        discoverArtists.clear();
+        discoverArtists.addAll(DiscoverAdapters.defaultArtists());
 
-    /** 1.1.1: builds channel chips once; taps only restyle in place so scroll positions never corrupt. */
-    private void buildSinglesChips() {
-        singlesChipContainer.removeAllViews();
-        singlesChannelChips.clear();
-        for (int i = 0; i < SINGLE_CHANNEL_LABELS.length; i++) {
-            final int index = i;
-            String label = L10n.t(SINGLE_CHANNEL_LABELS[i]);
-            TextView chip = makeChip(label, false);
-            chip.setOnClickListener(v -> selectSinglesChannel(index, chip));
-            singlesChipContainer.addView(chip);
-            singlesChannelChips.add(chip);
+        if (heroThemeIndex < 0) {
+            int dow = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK);
+            heroThemeIndex = (dow + 5) % 7; // Monday = 0 .. Sunday = 6
         }
-        styleSinglesChannelChips(false);
-        if (singlesChipScroll != null) {
-            singlesChipScroll.scrollTo(0, 0);
-        }
-    }
 
-    private void selectSinglesChannel(int index, TextView chip) {
-        popChip(chip);
-        ensureChipVisible(singlesChipScroll, chip);
-        if (index == singlesChannel) return;
-        singlesChannel = index;
-        singlesPageIndex = 1;
-        singlesHasMore = false;
-        singlesLoaded = false;
-        singlesTracks.clear();
-        singlesAdapter.setItems(singlesTracks);
-        styleSinglesChannelChips(true);
-        if (singlesList != null) {
-            singlesList.animate().cancel();
-            singlesList.setAlpha(0.55f);
-            singlesList.animate().alpha(1f).setDuration(240)
-                    .setInterpolator(new PathInterpolator(0.2f, 0.85f, 0.25f, 1f)).start();
-        }
-        if (index == 0) loadRankingSingles(); else loadSinglesPage(1, false, true);
-    }
-
-    private void styleSinglesChannelChips(boolean animate) {
-        for (int i = 0; i < singlesChannelChips.size(); i++) {
-            TextView chip = singlesChannelChips.get(i);
-            animateChipSelected(chip, i == singlesChannel, animate);
-        }
-    }
-
-    /** Smoothly brings a partially clipped horizontal chip into full view; leaves settled chips still. */
-    private void ensureChipVisible(final HorizontalScrollView hsv, final View chip) {
-        if (hsv == null || chip == null) return;
-        hsv.post(() -> {
-            if (chip.getWidth() == 0 || hsv.getWidth() == 0) return;
-            int leftInScroll = chip.getLeft();
-            ViewParent p = chip.getParent();
-            while (p instanceof View && p != hsv) {
-                leftInScroll += ((View) p).getLeft();
-                p = ((View) p).getParent();
-            }
-            float screenLeft = leftInScroll - hsv.getScrollX();
-            float screenRight = screenLeft + chip.getWidth();
-            int margin = dp(22);
-            if (screenLeft < margin - dp(2) || screenRight > hsv.getWidth() - margin + dp(2)) {
-                int target = leftInScroll + chip.getWidth() / 2 - hsv.getWidth() / 2;
-                target = Math.max(0, target);
-                hsv.smoothScrollTo(target, 0);
-            }
-        });
-    }
-
-    private void refreshSingles() {
-        if (singlesLoading) return;
-        int ch = singlesChannel;
-        if (ch == 0) {
-            if (!rankingLoaded || singlesRanking.isEmpty()) {
-                loadRankingSingles();
-            } else {
-                int batches = Math.max(1, (singlesRanking.size() + RANKING_BATCH_SIZE - 1) / RANKING_BATCH_SIZE);
-                rankingBatch = (rankingBatch + 1) % batches;
-                applyRankingBatch();
-            }
-            return;
-        }
-        int nextPage = singlesPageIndex + 1;
-        if (nextPage > Math.max(1, singlesNumPages)) nextPage = 1;
-        loadSinglesPage(nextPage, false, false);
-    }
-
-    private void retrySingles() {
-        if (singlesLoading) return;
-        if (singlesChannel == 0) {
-            loadRankingSingles();
-        } else {
-            loadSinglesPage(Math.max(1, singlesPageIndex), false, false);
-        }
-    }
-
-    private void loadRankingSingles() {
-        final int seq = ++singlesReqSeq;
-        singlesLoading = true;
-        showSinglesLoading();
-        singlesSectionTitle.setText(L10n.t(SINGLE_CHANNEL_LABELS[0]));
-        singlesSectionSubtitle.setText(L10n.t("正在读取 B 站音乐区实时热度…"));
-        singlesHeroCount.setText("—");
-        api.rankingAsync(new BiliApi.Callback<List<Track>>() {
+        recRankAdapter = new DiscoverAdapters.RankAdapter(new DiscoverAdapters.RankAdapter.Listener() {
             @Override
-            public void onSuccess(List<Track> result) {
-                if (isFinishing() || seq != singlesReqSeq || singlesChannel != 0) return;
-                singlesLoading = false;
-                singlesRanking.clear();
-                if (result != null) singlesRanking.addAll(result);
-                rankingLoaded = true;
-                rankingBatch = 0;
-                if (singlesRanking.isEmpty()) {
-                    singlesLoaded = false;
-                    showSinglesEmpty(L10n.t("暂时没有推荐"),
-                            L10n.t("B 站热歌榜里暂时没有筛出歌曲\n可以换个分类，或稍后点重新加载"),
-                            true);
-                    return;
+            public void onTrackClick(int position) {
+                if (position >= 0 && position < rankTracks.size()) playTrackList(rankTracks, position);
+            }
+        });
+        recRankStrip.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        recRankStrip.setAdapter(recRankAdapter);
+        recRankStrip.setItemAnimator(null);
+        recRankStrip.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView rv, int dx, int dy) {
+                super.onScrolled(rv, dx, dy);
+                if (dx > 0) prefetchVisibleTracks(recRankAdapter, recRankStrip, rankTopPreview());
+            }
+        });
+
+        recArtistAdapter = new DiscoverAdapters.ArtistAdapter(new DiscoverAdapters.ArtistAdapter.Listener() {
+            @Override
+            public void onArtistClick(DiscoverAdapters.ArtistItem item) {
+                SceneDef sc = new SceneDef(item.name, item.symbol, item.shortTag, item.slogan,
+                        item.query, item.startColor, item.endColor);
+                openDiscoverDetail(sc, false);
+            }
+        });
+        recArtistAdapter.setItems(discoverArtists);
+        recArtistStrip.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        recArtistStrip.setAdapter(recArtistAdapter);
+        recArtistStrip.setItemAnimator(null);
+
+        recMixAdapter = new DiscoverAdapters.MixAdapter(new DiscoverAdapters.MixAdapter.Listener() {
+            @Override
+            public void onTrackClick(int position) {
+                if (position >= 0 && position < mixTracks.size()) playTrackList(mixTracks, position);
+            }
+        });
+        recMixStrip.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        recMixStrip.setAdapter(recMixAdapter);
+        recMixStrip.setItemAnimator(null);
+        recMixStrip.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView rv, int dx, int dy) {
+                super.onScrolled(rv, dx, dy);
+                if (dx != 0) prefetchVisibleTracks(recMixAdapter, recMixStrip, mixTracks);
+            }
+        });
+
+        recDetailAdapter = new TrackAdapter(new TrackAdapter.Listener() {
+            @Override
+            public void onTrackClick(int position) {
+                if (position >= 0 && position < recDetailTracks.size()) playTrackList(recDetailTracks, position);
+            }
+
+            @Override
+            public void onTrackDownload(int position) {
+                if (position >= 0 && position < recDetailTracks.size()) {
+                    DownloadDialogs.show(MainActivity.this, recDetailTracks.get(position));
                 }
-                applyRankingBatch();
+            }
+        });
+        recDetailList.setLayoutManager(new LinearLayoutManager(this));
+        recDetailList.setAdapter(recDetailAdapter);
+        recDetailList.setItemAnimator(null);
+        recDetailList.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView rv, int dx, int dy) {
+                super.onScrolled(rv, dx, dy);
+                if (dy <= 0) return;
+                prefetchVisibleTracks(recDetailAdapter, recDetailList, recDetailTracks);
+                RecyclerView.LayoutManager rawLm = rv.getLayoutManager();
+                if (!(rawLm instanceof LinearLayoutManager)) return;
+                LinearLayoutManager lm = (LinearLayoutManager) rawLm;
+                if (!recDetailLoadingNow && recDetailHasMore
+                        && lm.findLastVisibleItemPosition() >= recDetailTracks.size() - 4) {
+                    loadDiscoverDetailPage(recDetailPageNum + 1, true);
+                }
+            }
+        });
+
+        recMixGridAdapter = new DiscoverAdapters.MixGridAdapter(new DiscoverAdapters.MixGridAdapter.Listener() {
+            @Override
+            public void onTrackClick(int position) {
+                if (position >= 0 && position < mixGridTracks.size()) playTrackList(mixGridTracks, position);
+            }
+        });
+        recMixGrid.setLayoutManager(new GridLayoutManager(this, 2));
+        recMixGrid.setAdapter(recMixGridAdapter);
+        recMixGrid.setItemAnimator(null);
+        recMixGrid.setNestedScrollingEnabled(false);
+        recMixGridFooter.setOnClickListener(v -> loadMoreDiscoverMixGrid());
+        if (recommendHomeScroll != null) {
+            recommendHomeScroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+                View child = recommendHomeScroll.getChildCount() > 0 ? recommendHomeScroll.getChildAt(0) : null;
+                if (child == null || mixGridLoading || !mixGridHasMore) return;
+                if (scrollY + recommendHomeScroll.getHeight() + dp(160) >= child.getHeight()) {
+                    loadMoreDiscoverMixGrid();
+                }
+            });
+        }
+
+        buildSceneGrid();
+
+        recHeroPlay.setOnClickListener(v -> {
+            if (heroTracks.isEmpty()) {
+                loadHeroTracks();
+                return;
+            }
+            playTrackList(heroTracks, 0);
+        });
+        recHeroCover.setOnClickListener(v -> {
+            if (!heroTracks.isEmpty()) playTrackList(heroTracks, 0);
+        });
+        recHeroNext.setOnClickListener(v -> {
+            heroThemeIndex = (heroThemeIndex + 1) % DAILY_THEMES.length;
+            applyHeroTexts();
+            loadHeroTracks();
+        });
+        recRankPlayAll.setOnClickListener(v -> {
+            if (rankTracks.isEmpty()) {
+                loadRankingSingles();
+                return;
+            }
+            playTrackList(rankTracks, 0);
+        });
+
+        recDetailBack.setOnClickListener(v -> closeDiscoverDetail());
+        recDetailPlayAll.setOnClickListener(v -> {
+            if (recDetailTracks.isEmpty()) {
+                loadDiscoverDetailPage(1, false);
+                return;
+            }
+            playTrackList(recDetailTracks, 0);
+        });
+        recDetailRetry.setOnClickListener(v -> loadDiscoverDetailPage(1, false));
+
+        applyHeroTexts();
+        loadDiscoverHomeIfNeeded();
+    }
+
+    private void buildSceneGrid() {
+        recSceneGrid.removeAllViews();
+        int screenDp = getResources().getConfiguration().screenWidthDp;
+        if (screenDp <= 0) screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / getResources().getDisplayMetrics().density);
+        int cols = screenDp >= 860 ? 8 : 4;
+        recSceneGrid.setColumnCount(cols);
+
+        for (int i = 0; i < DISCOVER_SCENES.length; i++) {
+            final SceneDef sc = DISCOVER_SCENES[i];
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int pH = dp(12);
+            int pV = dp(9);
+            card.setPadding(pH, pV, pH, pV);
+            card.setBackground(DiscoverAdapters.gradient(sc.startColor, sc.endColor, dp(16)));
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            TextView symbol = new TextView(this);
+            symbol.setText(L10n.t(sc.symbol));
+            symbol.setTextColor(0xE6FFFFFF);
+            symbol.setTextSize(10f);
+            symbol.setTypeface(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL));
+            symbol.setSingleLine(true);
+            LinearLayout.LayoutParams symLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            card.addView(symbol, symLp);
+
+            TextView title = new TextView(this);
+            title.setText(L10n.t(sc.title));
+            title.setTextColor(0xFFFFFFFF);
+            title.setTextSize(14f);
+            title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            title.setSingleLine(true);
+            LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            titleLp.topMargin = dp(4);
+            card.addView(title, titleLp);
+
+            int row = i / cols;
+            int col = i % cols;
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(row, 1f), GridLayout.spec(col, 1f));
+            lp.width = 0;
+            lp.height = dp(68);
+            lp.setMargins(dp(4), dp(5), dp(4), dp(5));
+            card.setLayoutParams(lp);
+            card.setOnClickListener(v -> openDiscoverDetail(sc, true));
+            recSceneGrid.addView(card, lp);
+        }
+    }
+
+    private void applyHeroTexts() {
+        SceneDef th = DAILY_THEMES[Math.max(0, heroThemeIndex) % DAILY_THEMES.length];
+        recHeroTitle.setText(L10n.t(th.title));
+        recHeroSub.setText(L10n.t(th.sub));
+        if (heroTracks.isEmpty()) {
+            recHeroMeta.setText(heroLoading ? L10n.t("正在加载") : "");
+        } else {
+            recHeroMeta.setText(L10n.fmt("%d 首精选", heroTracks.size()));
+        }
+    }
+
+    private void loadDiscoverHomeIfNeeded() {
+        if (heroTracks.isEmpty() && !heroLoading) loadHeroTracks();
+        if (singlesRanking.isEmpty() && !rankingLoaded && !singlesLoading) loadRankingSingles();
+        if (mixTracks.isEmpty() && !mixLoading) loadDiscoverMixes();
+        if (mixGridTracks.isEmpty() && !mixGridLoading) loadMoreDiscoverMixGrid();
+    }
+
+    private boolean enqueueDiscoverTask(Runnable task) {
+        if (isFinishing() || task == null) return false;
+        synchronized (discoverNetQueue) {
+            if (discoverNetQueue.size() >= 8) return false;
+            discoverNetQueue.offerLast(task);
+        }
+        pumpDiscoverQueue();
+        return true;
+    }
+
+    private void pumpDiscoverQueue() {
+        Runnable next;
+        synchronized (discoverNetQueue) {
+            if (discoverNetBusy || discoverNetQueue.isEmpty() || isFinishing()) return;
+            long waitMs = 480L - (System.currentTimeMillis() - discoverLastFinishAt);
+            if (waitMs > 0L) {
+                discoverHandler.removeCallbacks(discoverPumpRunnable);
+                discoverHandler.postDelayed(discoverPumpRunnable, waitMs);
+                return;
+            }
+            next = discoverNetQueue.pollFirst();
+            discoverNetBusy = true;
+        }
+        try {
+            next.run();
+        } catch (Throwable t) {
+            finishDiscoverTask();
+        }
+    }
+
+    private void finishDiscoverTask() {
+        synchronized (discoverNetQueue) {
+            discoverNetBusy = false;
+            discoverLastFinishAt = System.currentTimeMillis();
+        }
+        discoverHandler.removeCallbacks(discoverPumpRunnable);
+        discoverHandler.postDelayed(discoverPumpRunnable, 80L);
+    }
+
+    private void loadHeroTracks() {
+        if (heroLoading || api == null) return;
+        heroLoading = true;
+        final int seq = ++heroReqSeq;
+        final SceneDef th = DAILY_THEMES[Math.max(0, heroThemeIndex) % DAILY_THEMES.length];
+        applyHeroTexts();
+
+        boolean enqHero = enqueueDiscoverTask(() -> api.searchRecommendationAsync(th.query, 1, new BiliApi.Callback<BiliApi.SearchResult>() {
+            @Override
+            public void onSuccess(BiliApi.SearchResult result) {
+                finishDiscoverTask();
+                heroLoading = false;
+                if (isFinishing() || seq != heroReqSeq) return;
+                heroTracks.clear();
+                if (result != null && result.tracks != null) {
+                    for (Track t : result.tracks) {
+                        if (heroTracks.size() >= 20) break;
+                        if (t != null && t.bvid != null && !t.bvid.isEmpty()) heroTracks.add(t);
+                    }
+                }
+                if (!heroTracks.isEmpty()) {
+                    Glide.with(recHeroCover).load(heroTracks.get(0).cover)
+                            .placeholder(R.drawable.bg_cover_placeholder)
+                            .error(R.drawable.bg_cover_placeholder)
+                            .centerCrop().into(recHeroCover);
+                }
+                applyHeroTexts();
+                if (heroTracks.isEmpty()) recHeroMeta.setText(L10n.t("点播放重试"));
             }
 
             @Override
             public void onError(String message) {
-                if (isFinishing() || seq != singlesReqSeq || singlesChannel != 0) return;
+                finishDiscoverTask();
+                heroLoading = false;
+                if (isFinishing() || seq != heroReqSeq) return;
+                recHeroMeta.setText(L10n.t("点播放重试"));
+            }
+        }));
+        if (!enqHero) {
+            heroLoading = false;
+            applyHeroTexts();
+        }
+    }
+
+    // Shared by Music idle list and the Recommend "B站音乐热榜" strip.
+    private void loadRankingSingles() {
+        if (singlesLoading || api == null) return;
+        singlesLoading = true;
+        final int seq = ++rankingReqSeq;
+        recRankSub.setText(L10n.t("正在读取 B 站音乐区实时热度…"));
+
+        api.rankingAsync(new BiliApi.Callback<List<Track>>() {
+            @Override
+            public void onSuccess(List<Track> result) {
                 singlesLoading = false;
-                rankingLoaded = false;
-                String msg = message == null || message.isEmpty() ? L10n.t("请检查网络后重试") : message;
-                singlesSectionSubtitle.setText(L10n.t("推荐加载失败"));
-                showSinglesEmpty(L10n.t("推荐加载失败"),
-                        L10n.fmt("%s\n检查网络后再试一次", msg), true);
+                if (isFinishing() || seq != rankingReqSeq) return;
+                rankingLoaded = true;
+                singlesRanking.clear();
+                if (result != null) singlesRanking.addAll(result);
+
+                rankTracks.clear();
+                rankTracks.addAll(singlesRanking);
+                recRankAdapter.setItems(rankTopPreview());
+                recRankAdapter.setPlayback(currentPlayingBvid());
+                recRankSub.setText(singlesRanking.isEmpty()
+                        ? L10n.t("榜单暂时为空，点右侧重试")
+                        : L10n.fmt("已收录 %d 首 · 按热度排序", rankTracks.size()));
+
+                if (currentTab == TAB_SINGLES && musicSegment == MUSIC_SEG_SINGLES
+                        && currentQuery.isEmpty() && !searchLoading) {
+                    showIdleState();
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                singlesLoading = false;
+                if (isFinishing() || seq != rankingReqSeq) return;
+                recRankSub.setText(L10n.t("榜单加载失败 · 点右侧重试"));
             }
         });
     }
 
-    private void applyRankingBatch() {
-        singlesTracks.clear();
-        int size = singlesRanking.size();
-        if (size > 0) {
-            int start = (rankingBatch * RANKING_BATCH_SIZE) % size;
-            int count = Math.min(RANKING_BATCH_SIZE, size);
-            Set<String> seen = new HashSet<>();
-            for (int i = 0; i < count; i++) {
-                Track t = singlesRanking.get((start + i) % size);
-                if (t != null && t.bvid != null && seen.add(t.bvid)) singlesTracks.add(t);
-            }
-        }
-        singlesLoaded = true;
-        singlesPageIndex = 1;
-        singlesNumPages = 0;
-        singlesHasMore = false;
-        hideSinglesStates();
-        singlesAdapter.setItems(singlesTracks);
-        singlesAdapter.setFooterState(TrackAdapter.FOOTER_END);
-        singlesList.setVisibility(View.VISIBLE);
-        singlesList.scrollToPosition(0);
-        singlesSectionTitle.setText(L10n.t(SINGLE_CHANNEL_LABELS[0]));
-        singlesSectionSubtitle.setText(L10n.fmt("B 站音乐区热度精选 · 共 %d 首", singlesTracks.size()));
-        singlesHeroCount.setText(L10n.fmt("%d 首", singlesTracks.size()));
-        if (singlesTracks.isEmpty()) {
-            showSinglesEmpty(L10n.t("暂时没有推荐"),
-                    L10n.t("B 站热歌榜里暂时没有筛出歌曲\n可以换个分类，或稍后点重新加载"), true);
-        } else {
-            prefetchVisibleTracks(singlesAdapter, singlesList, singlesTracks);
-        }
-        // If the user is already on the Singles tab, fill its idle "popular singles" list too.
-        if (currentTab == TAB_SINGLES && currentQuery.isEmpty()) {
-            showIdleState();
-        }
-        updatePlaybackUi();
+    private List<Track> rankTopPreview() {
+        if (rankTracks.size() <= 12) return new ArrayList<>(rankTracks);
+        return new ArrayList<>(rankTracks.subList(0, 12));
     }
 
-    private void loadSinglesPage(final int page, final boolean append, final boolean channelChanged) {
-        if (singlesChannel == 0) {
-            loadRankingSingles();
-            return;
-        }
-        if (append) {
-            if (singlesLoading || singlesLoadingMore || !singlesHasMore) return;
-            singlesLoadingMore = true;
-            singlesAdapter.setFooterState(TrackAdapter.FOOTER_LOADING);
-        } else {
-            if (singlesLoading) return;
-            singlesLoading = true;
-            if (channelChanged || singlesTracks.isEmpty()) {
-                showSinglesLoading();
-            } else {
-                // Keep the old batch visible while "换一批" is fetching the next page.
-                singlesLoadingState(true);
-            }
-        }
-        final int ch = singlesChannel;
-        final String query = SINGLE_CHANNEL_QUERIES[ch];
-        final int seq = ++singlesReqSeq;
-        api.searchRecommendationAsync(query, Math.max(1, page), new BiliApi.Callback<BiliApi.SearchResult>() {
+    private String currentPlayingBvid() {
+        Track cur = playback != null ? playback.current() : null;
+        return (cur != null && !cur.isLocal() && cur.bvid != null) ? cur.bvid : "";
+    }
+
+    private void loadDiscoverMixes() {
+        if (mixLoading || api == null) return;
+        mixLoading = true;
+        boolean enqStrip = enqueueDiscoverTask(() -> api.searchCompilationsAsync("歌曲合集 歌单", 1, new BiliApi.Callback<BiliApi.SearchResult>() {
             @Override
             public void onSuccess(BiliApi.SearchResult result) {
-                if (isFinishing() || seq != singlesReqSeq || ch != singlesChannel) return;
-                singlesLoading = false;
-                singlesLoadingMore = false;
-                hideSinglesStates();
-                if (append) {
-                    singlesPageIndex = page;
-                    boolean added = false;
-                    Set<String> existing = new HashSet<>();
-                    for (Track item : singlesTracks) {
-                        if (item != null && item.bvid != null) existing.add(item.bvid);
-                    }
-                    if (result != null && result.tracks != null) {
-                        for (Track item : result.tracks) {
-                            if (item != null && item.bvid != null && existing.add(item.bvid)) {
-                                singlesTracks.add(item);
-                                added = true;
-                            }
-                        }
-                    }
-                    singlesHasMore = result != null && result.hasMore && added;
-                    singlesAdapter.setItems(singlesTracks);
-                    singlesAdapter.setFooterState(singlesHasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
-                    updateSinglesHeader();
-                } else {
-                    singlesTracks.clear();
-                    if (result != null && result.tracks != null) singlesTracks.addAll(result.tracks);
-                    singlesNumPages = result == null ? 1 : Math.max(1, result.numPages);
-                    singlesPageIndex = page;
-                    if (singlesTracks.isEmpty() && page > 1) {
-                        // Wrapped page was empty: go back to the first page once.
-                        singlesPageIndex = 1;
-                        singlesLoading = false;
-                        loadSinglesPage(1, false, false);
-                        return;
-                    }
-                    singlesLoaded = true;
-                    singlesHasMore = result != null && result.hasMore && !singlesTracks.isEmpty();
-                    hideSinglesStates();
-                    singlesAdapter.setItems(singlesTracks);
-                    singlesAdapter.setFooterState(singlesHasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
-                    singlesList.setVisibility(View.VISIBLE);
-                    singlesList.scrollToPosition(0);
-                    if (singlesTracks.isEmpty()) {
-                        String label = L10n.t(SINGLE_CHANNEL_LABELS[ch]);
-                        singlesSectionTitle.setText(label);
-                        singlesSectionSubtitle.setText(L10n.t("这个分类暂时没有筛出歌曲"));
-                        singlesHeroCount.setText("0 首");
-                        showSinglesEmpty(L10n.t("暂时没有推荐"),
-                                L10n.t("这个分类暂时没有筛出像歌曲的结果\n换一个分类试试，或稍后重新加载"), true);
-                    } else {
-                        updateSinglesHeader();
+                finishDiscoverTask();
+                mixLoading = false;
+                if (isFinishing()) return;
+                mixTracks.clear();
+                Set<String> gridSeen = new HashSet<>();
+                for (Track g : mixGridTracks) if (g != null) gridSeen.add(g.bvid);
+                if (result != null && result.tracks != null) {
+                    for (Track t : result.tracks) {
+                        if (mixTracks.size() >= 15) break;
+                        if (t == null || t.bvid == null || t.bvid.isEmpty() || gridSeen.contains(t.bvid)) continue;
+                        if (t.durationSeconds > 0 && t.durationSeconds < 90) continue;
+                        mixTracks.add(t);
                     }
                 }
-                if (!singlesTracks.isEmpty()) {
-                    prefetchVisibleTracks(singlesAdapter, singlesList, singlesTracks);
+                recMixAdapter.setItems(mixTracks);
+                recMixAdapter.setPlayback(currentPlayingBvid());
+                recMixStrip.post(() -> prefetchVisibleTracks(recMixAdapter, recMixStrip, mixTracks));
+            }
+
+            @Override
+            public void onError(String message) {
+                finishDiscoverTask();
+                mixLoading = false;
+            }
+        }));
+        if (!enqStrip) mixLoading = false;
+    }
+
+    private void loadMoreDiscoverMixGrid() {
+        if (mixGridLoading || !mixGridHasMore || api == null) return;
+        mixGridLoading = true;
+        if (mixGridPage < 2) mixGridPage = 2; // page 1 belongs to the top compilation strip
+        final int page = mixGridPage;
+        recMixGridFooter.setText(L10n.t("正在加载") + "…");
+
+        boolean enqGrid = enqueueDiscoverTask(() -> api.searchCompilationsAsync("歌曲合集 歌单", page, new BiliApi.Callback<BiliApi.SearchResult>() {
+            @Override
+            public void onSuccess(BiliApi.SearchResult result) {
+                finishDiscoverTask();
+                mixGridLoading = false;
+                if (isFinishing()) return;
+                List<Track> incoming = result != null ? result.tracks : null;
+                Set<String> seen = new HashSet<>();
+                for (Track t : mixGridTracks) if (t != null) seen.add(t.bvid);
+                for (Track t : mixTracks) if (t != null) seen.add(t.bvid);
+
+                List<Track> added = new ArrayList<>();
+                if (incoming != null) {
+                    for (Track t : incoming) {
+                        if (t == null || t.bvid == null || t.bvid.isEmpty() || seen.contains(t.bvid)) continue;
+                        if (t.durationSeconds > 0 && t.durationSeconds < 90) continue;
+                        seen.add(t.bvid);
+                        added.add(t);
+                    }
+                }
+                mixGridTracks.addAll(added);
+                recMixGridAdapter.appendItems(added);
+                mixGridPage = page + 1;
+                mixGridHasMore = result != null && result.hasMore && page < 12;
+                recMixGridFooter.setText(L10n.t(mixGridHasMore ? "上滑加载更多" : "已加载全部精选"));
+            }
+
+            @Override
+            public void onError(String message) {
+                finishDiscoverTask();
+                mixGridLoading = false;
+                if (isFinishing()) return;
+                mixGridHasMore = true; // allow manual retry via footer tap or next scroll
+                recMixGridFooter.setText(L10n.t("加载失败，点这里重试"));
+            }
+        }));
+        if (!enqGrid) {
+            mixGridLoading = false;
+            recMixGridFooter.setText(L10n.t("上滑加载更多"));
+        }
+    }
+
+    private void openDiscoverDetail(SceneDef sc, boolean fromScene) {
+        if (sc == null) return;
+        if (recommendSearchExpanded) collapseRecommendSearch();
+        hideKeyboard();
+
+        recDetailVisible = true;
+        recDetailQuery = sc.query;
+        recDetailHeading.setText(L10n.t(sc.title));
+        recDetailSubheading.setText(L10n.t(sc.tag) + " · " + L10n.t("B站音乐精选"));
+
+        float d = getResources().getDisplayMetrics().density;
+        recDetailBanner.setBackground(DiscoverAdapters.gradient(sc.startColor, sc.endColor, 22f * d));
+        recDetailArt.setBackground(DiscoverAdapters.gradient(0x42FFFFFF, 0x18000000, 16f * d));
+        recDetailSymbol.setText(L10n.t(sc.symbol));
+        recDetailSymbol.setTextSize(sc.symbol.length() >= 5 ? 16f : 21f);
+        recDetailTag.setText(L10n.t(sc.tag));
+        recDetailTitle.setText(L10n.t(sc.title));
+        recDetailDesc.setText(L10n.t(sc.sub));
+        recDetailCount.setText("");
+
+        android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+        pillBg.setCornerRadius(99f * d);
+        pillBg.setColor(0xFFFFFFFF);
+        recDetailPlayAll.setBackground(pillBg);
+        recDetailPlayAll.setTextColor(0xFF1F2937);
+
+        recDetailTracks.clear();
+        recDetailAdapter.setItems(recDetailTracks);
+        recDetailHasMore = true;
+        recDetailPageNum = 1;
+        recDetailAutoFills = 0;
+
+        recDetailPage.setVisibility(View.VISIBLE);
+        recDetailPage.animate().cancel();
+        recDetailPage.setAlpha(0f);
+        recDetailPage.animate().alpha(1f).setDuration(200).start();
+
+        loadDiscoverDetailPage(1, false);
+    }
+
+    private void closeDiscoverDetail() {
+        recDetailVisible = false;
+        recDetailReqSeq++;
+        recDetailLoadingNow = false;
+        recDetailPage.animate().cancel();
+        recDetailPage.setVisibility(View.GONE);
+    }
+
+    private void loadDiscoverDetailPage(int page, boolean append) {
+        if (recDetailLoadingNow || api == null || recDetailQuery.isEmpty()) return;
+        recDetailLoadingNow = true;
+        final int seq = append ? recDetailReqSeq : ++recDetailReqSeq;
+        final int wantPage = page;
+
+        if (!append) {
+            recDetailTracks.clear();
+            recDetailAdapter.setItems(recDetailTracks);
+            recDetailLoading.setVisibility(View.VISIBLE);
+            recDetailEmpty.setVisibility(View.GONE);
+            recDetailCount.setText(L10n.t("正在加载"));
+        } else {
+            recDetailAdapter.setFooterState(TrackAdapter.FOOTER_LOADING);
+        }
+
+        final String queryForReq = recDetailQuery;
+        boolean enqDet = enqueueDiscoverTask(() -> api.searchRecommendationAsync(queryForReq, wantPage, new BiliApi.Callback<BiliApi.SearchResult>() {
+            @Override
+            public void onSuccess(BiliApi.SearchResult result) {
+                finishDiscoverTask();
+                recDetailLoadingNow = false;
+                if (isFinishing() || seq != recDetailReqSeq || !recDetailVisible) return;
+
+                if (!append) recDetailTracks.clear();
+                List<Track> incoming = result != null ? result.tracks : null;
+                if (incoming != null) {
+                    Set<String> seen = new HashSet<>();
+                    for (Track t : recDetailTracks) if (t != null) seen.add(t.bvid + "#" + t.page);
+                    for (Track t : incoming) {
+                        if (t == null || t.bvid == null) continue;
+                        String k = t.bvid + "#" + t.page;
+                        if (seen.add(k)) recDetailTracks.add(t);
+                    }
+                }
+                recDetailPageNum = wantPage;
+                recDetailHasMore = result != null && result.hasMore && !recDetailTracks.isEmpty();
+                recDetailAdapter.setItems(recDetailTracks);
+                recDetailAdapter.setFooterState(recDetailHasMore ? TrackAdapter.FOOTER_IDLE : TrackAdapter.FOOTER_END);
+                recDetailLoading.setVisibility(View.GONE);
+                recDetailCount.setText(L10n.fmt("%d 首精选", recDetailTracks.size()));
+
+                if (recDetailTracks.isEmpty()) {
+                    recDetailEmptyTitle.setText(L10n.t("暂时没有歌曲"));
+                    recDetailEmptySub.setText(L10n.t("网络开小差了，稍后再试一次"));
+                    recDetailEmpty.setVisibility(View.VISIBLE);
+                } else {
+                    recDetailEmpty.setVisibility(View.GONE);
+                    recDetailList.post(() -> prefetchVisibleTracks(recDetailAdapter, recDetailList, recDetailTracks));
+                    if (!append && recDetailTracks.size() < 12 && recDetailHasMore && recDetailAutoFills < 1) {
+                        recDetailAutoFills++;
+                        recDetailList.postDelayed(() -> {
+                            if (recDetailVisible && !recDetailLoadingNow) {
+                                loadDiscoverDetailPage(recDetailPageNum + 1, true);
+                            }
+                        }, 320L);
+                    }
                 }
                 updatePlaybackUi();
             }
 
             @Override
             public void onError(String message) {
-                if (isFinishing() || seq != singlesReqSeq || ch != singlesChannel) return;
-                singlesLoading = false;
-                singlesLoadingMore = false;
-                String msg = message == null || message.isEmpty() ? L10n.t("请检查网络后重试") : message;
-                if (append) {
-                    singlesHasMore = false;
-                    singlesAdapter.setFooterState(TrackAdapter.FOOTER_END);
-                    Toast.makeText(MainActivity.this, L10n.fmt("加载更多失败：%s", msg), Toast.LENGTH_SHORT).show();
-                } else {
-                    singlesSectionTitle.setText(L10n.t(SINGLE_CHANNEL_LABELS[ch]));
-                    singlesSectionSubtitle.setText(L10n.t("推荐加载失败"));
-                    singlesHeroCount.setText("—");
-                    showSinglesEmpty(L10n.t("推荐加载失败"),
-                            L10n.fmt("%s\n检查网络后再试一次", msg), true);
+                finishDiscoverTask();
+                recDetailLoadingNow = false;
+                if (isFinishing() || seq != recDetailReqSeq || !recDetailVisible) return;
+                recDetailLoading.setVisibility(View.GONE);
+                recDetailAdapter.setFooterState(TrackAdapter.FOOTER_IDLE);
+                recDetailCount.setText(L10n.t("点播放重试"));
+                if (recDetailTracks.isEmpty()) {
+                    recDetailEmptyTitle.setText(L10n.t("歌单加载失败"));
+                    recDetailEmptySub.setText(message == null || message.isEmpty()
+                            ? L10n.t("网络开小差了，稍后再试一次") : message);
+                    recDetailEmpty.setVisibility(View.VISIBLE);
                 }
             }
-        });
-    }
-
-    private void updateSinglesHeader() {
-        int ch = Math.max(0, Math.min(singlesChannel, SINGLE_CHANNEL_LABELS.length - 1));
-        singlesSectionTitle.setText(L10n.t(SINGLE_CHANNEL_LABELS[ch]));
-        singlesSectionSubtitle.setText(L10n.fmt("已筛出 %d 首歌曲 · 点歌曲行即可播放", singlesTracks.size()));
-        singlesHeroCount.setText(L10n.fmt("%d 首", singlesTracks.size()));
-    }
-
-    private void showSinglesLoading() {
-        singlesLoadingView.setVisibility(View.VISIBLE);
-        singlesEmptyView.setVisibility(View.GONE);
-        singlesList.setVisibility(View.INVISIBLE);
-    }
-
-    private void singlesLoadingState(boolean show) {
-        if (show) {
-            singlesLoadingView.setVisibility(View.VISIBLE);
-            singlesEmptyView.setVisibility(View.GONE);
-        } else {
-            singlesLoadingView.setVisibility(View.GONE);
+        }));
+        if (!enqDet) {
+            recDetailLoadingNow = false;
+            recDetailLoading.setVisibility(View.GONE);
+            recDetailAdapter.setFooterState(TrackAdapter.FOOTER_IDLE);
         }
     }
 
-    private void hideSinglesStates() {
-        singlesLoadingView.setVisibility(View.GONE);
-        singlesEmptyView.setVisibility(View.GONE);
-    }
-
-    private void showSinglesEmpty(String title, String subtitle, boolean retry) {
-        singlesLoadingView.setVisibility(View.GONE);
-        singlesList.setVisibility(View.INVISIBLE);
-        singlesEmptyTitle.setText(title);
-        singlesEmptySubtitle.setText(subtitle);
-        singlesEmptyAction.setVisibility(retry ? View.VISIBLE : View.GONE);
-        singlesEmptyAction.setText(L10n.t("重新加载"));
-        singlesEmptyView.setVisibility(View.VISIBLE);
-    }
-
+    // ---------------------------------------------------------------------
     // ---------------------------------------------------------------------
     // Curated collections (1.0.8)
     // ---------------------------------------------------------------------
@@ -1347,6 +1700,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         clearBtn.setOnClickListener(v -> {
             searchInput.setText("");
             showIdleState();
+            refreshCollectionsView();
             searchInput.requestFocus();
             showKeyboard(searchInput);
         });
@@ -1573,8 +1927,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         boolean wasExpanded = recommendSearchExpanded;
         recommendSearchExpanded = false;
         if (!wasExpanded && !morphIsRunning(recommendSearchToggle)) return;
+        hideKeyboard();
         recommendSearchInput.clearFocus();
-        if (wasExpanded) hideKeyboard();
         morphSearch(recommendSearchToggle, recommendSearchToggleIcon, recommendSearchInner,
                 recommendHeaderBrand, recommendSearchInput, false, animate && wasExpanded, null);
     }
@@ -1612,8 +1966,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         boolean wasExpanded = collectionsSearchExpanded;
         collectionsSearchExpanded = false;
         if (!wasExpanded && !morphIsRunning(collectionsSearchToggle)) return;
+        hideKeyboard();
         collectionsSearchInput.clearFocus();
-        if (wasExpanded) hideKeyboard();
         morphSearch(collectionsSearchToggle, collectionsSearchToggleIcon, collectionsSearchInner,
                 collectionsHeaderBrand, collectionsSearchInput, false, animate && wasExpanded, null);
     }
@@ -1640,8 +1994,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void expandSinglesSearch(boolean focusInput) {
-        boolean animate = currentTab == TAB_SINGLES && searchPage != null
-                && searchPage.getVisibility() == View.VISIBLE;
+        boolean animate = currentTab == TAB_SINGLES && musicPage != null
+                && musicPage.getVisibility() == View.VISIBLE && searchPage.getVisibility() == View.VISIBLE;
         singlesSearchExpanded = true;
         morphSearch(singlesSearchToggle, singlesSearchToggleIcon, singlesSearchInner,
                 singlesHeaderBrand, searchInput, true, animate, () -> {
@@ -1655,8 +2009,8 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         boolean wasExpanded = singlesSearchExpanded;
         singlesSearchExpanded = false;
         if (!wasExpanded && !morphIsRunning(singlesSearchToggle)) return;
+        hideKeyboard();
         searchInput.clearFocus();
-        if (wasExpanded) hideKeyboard();
         morphSearch(singlesSearchToggle, singlesSearchToggleIcon, singlesSearchInner,
                 singlesHeaderBrand, searchInput, false, wasExpanded, null);
     }
@@ -1668,7 +2022,9 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         if (kw.isEmpty()) return;
         collapseRecommendSearch(false);
         collapseCollectionsSearch(false);
+        musicSegment = MUSIC_SEG_SINGLES;
         switchTab(TAB_SINGLES);
+        applyMusicSegmentUi();
         searchInput.setText(kw);
         searchInput.setSelection(kw.length());
         expandSinglesSearch(false);
@@ -1676,6 +2032,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         recommendSearchInput.clearFocus();
         collectionsSearchInput.clearFocus();
         performSearch(kw, false);
+        refreshCollectionsView();
         singlesSearchToggle.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -1853,6 +2210,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             if (tab != currentTab) applyTab(tab);
         });
         downloadEmptyAction.setOnClickListener(v -> {
+            musicSegment = MUSIC_SEG_SINGLES;
             switchTab(TAB_SINGLES);
             searchInput.setText("");
             showIdleState();
@@ -2015,10 +2373,6 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         currentTab = tab;
 
         if (tab != TAB_RECOMMEND) collapseRecommendSearch(false);
-        if (tab != TAB_COLLECTIONS) {
-            collapseCollectionsSearch(false);
-            if (collectionDetailVisible) closeCollectionDetail();
-        }
 
         View visiblePage = tabView(tab);
         View oldVisiblePage = tabView(oldTab);
@@ -2031,7 +2385,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
             resetPageTransform(out);
         }
 
-        View[] pages = {searchPage, singlesPage, collectionsPage, downloadsPage, settingsPage};
+        View[] pages = {musicPage, singlesPage, downloadsPage, settingsPage};
         for (View page : pages) {
             if (page == null || page == visiblePage) continue;
             page.animate().cancel();
@@ -2050,29 +2404,29 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
         LiquidNavView.styleTab(navRecommend, navRecommendIcon, navRecommendText, tab == TAB_RECOMMEND);
         LiquidNavView.styleTab(navSingles, navSinglesIcon, navSinglesText, tab == TAB_SINGLES);
-        LiquidNavView.styleTab(navCollections, navCollectionsIcon, navCollectionsText, tab == TAB_COLLECTIONS);
         LiquidNavView.styleTab(navDownloads, navDownloadsIcon, navDownloadsText, tab == TAB_DOWNLOADS);
         LiquidNavView.styleTab(navSettings, navSettingsIcon, navSettingsText, tab == TAB_SETTINGS);
 
         hideKeyboard();
 
         if (tab == TAB_RECOMMEND) {
-            if (!singlesLoaded && !singlesLoading) {
-                if (singlesChannel == 0) loadRankingSingles(); else loadSinglesPage(1, false, true);
-            }
+            loadDiscoverHomeIfNeeded();
+            if (recRankAdapter != null) recRankAdapter.setPlayback(currentPlayingBvid());
         }
         if (tab == TAB_SINGLES) {
-            if (currentQuery.isEmpty()) {
-                showIdleState();
-                if (singlesRanking.isEmpty() && !rankingLoaded && !singlesLoading) {
-                    loadRankingSingles();
+            applyMusicSegmentUi();
+            if (musicSegment == MUSIC_SEG_SINGLES) {
+                if (currentQuery.isEmpty()) {
+                    showIdleState();
+                    if (singlesRanking.isEmpty() && !rankingLoaded && !singlesLoading) {
+                        loadRankingSingles();
+                    }
+                } else {
+                    updateSearchResultUi();
                 }
-            } else {
-                updateSearchResultUi();
+            } else if (!collectionDetailVisible) {
+                refreshCollectionsView();
             }
-        }
-        if (tab == TAB_COLLECTIONS) {
-            if (!collectionDetailVisible) refreshCollectionsView();
         }
         if (tab == TAB_DOWNLOADS) {
             refreshDownloads();
@@ -2088,8 +2442,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     private View tabView(int tab) {
         return tab == TAB_RECOMMEND ? singlesPage
-                : tab == TAB_SINGLES ? searchPage
-                : tab == TAB_COLLECTIONS ? collectionsPage
+                : tab == TAB_SINGLES ? musicPage
                 : tab == TAB_DOWNLOADS ? downloadsPage : settingsPage;
     }
 
@@ -2193,6 +2546,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         styleThemeChip(themeSystem, mode == Settings.THEME_SYSTEM);
         styleThemeChip(themeLight, mode == Settings.THEME_LIGHT);
         styleThemeChip(themeDark, mode == Settings.THEME_DARK);
+        applyMusicSegmentUi();
     }
 
     private void styleThemeChip(TextView chip, boolean selected) {
@@ -2415,6 +2769,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         }
         searchInput.clearFocus();
         performSearch(q, false);
+        refreshCollectionsView();
     }
 
     private void performSearch(String keyword, boolean append) {
@@ -2582,7 +2937,7 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
      * 1.0.2: pre-fetch video detail (pages / collection) for the rows near the viewport so a tap
      * only needs a single play-url request. Duplicate requests are ignored by BiliApi.
      */
-    private void prefetchVisibleTracks(TrackAdapter adapter, RecyclerView rv, List<Track> list) {
+    private void prefetchVisibleTracks(RecyclerView.Adapter<?> adapter, RecyclerView rv, List<Track> list) {
         if (api == null || adapter == null || rv == null || list == null || list.isEmpty()) return;
         RecyclerView.LayoutManager lm = rv.getLayoutManager();
         if (!(lm instanceof LinearLayoutManager)) return;
@@ -2751,7 +3106,11 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
         boolean playing = playback.isPlaying();
         String playingKey = cur != null && !cur.isLocal() ? cur.cacheKey() : "";
         trackAdapter.setPlayback(playingKey, playing);
-        if (singlesAdapter != null) singlesAdapter.setPlayback(playingKey, playing);
+        String curBvid = currentPlayingBvid();
+        if (recRankAdapter != null) recRankAdapter.setPlayback(curBvid);
+        if (recMixAdapter != null) recMixAdapter.setPlayback(curBvid);
+        if (recMixGridAdapter != null) recMixGridAdapter.setPlayback(curBvid);
+        if (recDetailAdapter != null) recDetailAdapter.setPlayback(playingKey, playing);
         if (collectionTrackAdapter != null) collectionTrackAdapter.setPlayback(playingKey, playing);
 
         if (cur == null) {
@@ -2820,16 +3179,16 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
 
     @Override
     public void onBackPressed() {
-        if (currentTab == TAB_COLLECTIONS && collectionDetailVisible) {
+        if (currentTab == TAB_RECOMMEND && recDetailVisible) {
+            closeDiscoverDetail();
+            return;
+        }
+        if (currentTab == TAB_SINGLES && collectionDetailVisible) {
             showCollectionsHome();
             return;
         }
         if (currentTab == TAB_RECOMMEND && recommendSearchExpanded) {
             collapseRecommendSearch();
-            return;
-        }
-        if (currentTab == TAB_COLLECTIONS && collectionsSearchExpanded) {
-            collapseCollectionsSearch();
             return;
         }
         if (currentTab == TAB_SINGLES && singlesSearchExpanded) {
@@ -2888,11 +3247,29 @@ public class MainActivity extends AppCompatActivity implements TrackAdapter.List
     }
 
     private void hideKeyboard() {
-        View focus = getCurrentFocus();
         InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-        if (focus != null && imm != null) {
-            imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
+        View focus = getCurrentFocus();
+        if (focus != null) {
+            if (imm != null) imm.hideSoftInputFromWindow(focus.getWindowToken(), 0);
             focus.clearFocus();
+        }
+        // Even if focus was already cleared, IME may still be bound to the previous input connection.
+        View anchor = bottomNav != null ? bottomNav : getWindow().getDecorView();
+        if (imm != null) {
+            if (anchor != null && anchor.getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(anchor.getWindowToken(), 0);
+            }
+            if (recommendSearchInput != null && recommendSearchInput.getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(recommendSearchInput.getWindowToken(), 0);
+            }
+            if (collectionsSearchInput != null && collectionsSearchInput.getWindowToken() != null) {
+                imm.hideSoftInputFromWindow(collectionsSearchInput.getWindowToken(), 0);
+            }
+        }
+        try {
+            androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView())
+                    .hide(androidx.core.view.WindowInsetsCompat.Type.ime());
+        } catch (Throwable ignored) {
         }
     }
 }

@@ -1,6 +1,6 @@
 {
-  "version": "1.1.1",
-  "notes": "1.1.1：修复推荐页分类标签偶尔被裁断一半的问题，选中后平滑高亮并自动滚到完整可见位置；推荐、单曲、合集右上角搜索圆钮点击后在原位向左展开成圆矩形，再次点击或返回即可收回；搜索框右侧按钮更简洁，提交后自动收起键盘；底部导航切换与标签触控动画更顺滑。",
-  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.1.1",
-  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.1.1/AbuMusic-1.1.1.apk"
+  "version": "1.1.2",
+  "notes": "1.1.2：推荐页升级为发现橱窗，新增主题精选大卡、场景电台、音乐热榜、宝藏歌手与连播歌单广场；底部导航整合为「推荐 / 音乐 / 下载 / 设置」，音乐页内支持单曲与合集分段切换并共享搜索内容；优化液态玻璃底栏滑块质感与动画细节，标签默认统一色、选中显示专属色彩，宽屏与平板居中限宽；修复播放歌曲后返回主界面导航栏图标文字偶发显示异常的问题。",
+  "page": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/tag/v1.1.2",
+  "apk": "https://github.com/LOUDOU-OtervretO/Shiyin/releases/download/v1.1.2/AbuMusic-1.1.2.apk"
 }

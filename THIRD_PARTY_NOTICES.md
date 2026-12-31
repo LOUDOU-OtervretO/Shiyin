@@ -34,7 +34,7 @@
 
 ## 液态玻璃折射参考实现
 
-- 底部导航的折射着色器（AGSL 圆角矩形透镜折射）参考了开源项目 [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Copyright Kyant0，Apache License 2.0，<https://www.apache.org/licenses/LICENSE-2.0>）的着色器写法并做本地适配；许可全文见 Apache-2.0 官方链接。
+- 底部导航的液态玻璃折射着色器（AGSL 圆角矩形透镜折射、七波段色散透镜折射、法线方向高光）与按压/拖动弹簧动效参数（`LiquidBottomTabs`、`DampedDragAnimation`）参考并移植自开源项目 [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)（Copyright Kyant0，Apache License 2.0，<https://www.apache.org/licenses/LICENSE-2.0>）并做本地 Java 适配；许可全文见 Apache-2.0 官方链接。
 
 ## 字体与图标
 

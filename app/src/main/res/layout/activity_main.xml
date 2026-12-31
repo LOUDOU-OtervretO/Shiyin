@@ -2,16 +2,16 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:ns1="http://schemas.android.com/apk/res-auto" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="false" android:background="@color/bg">
     <com.shiyin.audio.ui.AuroraBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
     <FrameLayout android:id="@+id/pageHost" android:layout_width="match_parent" android:layout_height="match_parent">
-        <LinearLayout android:id="@+id/searchPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+        <LinearLayout android:id="@+id/musicPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="10dp" android:paddingRight="20dp">
-                <FrameLayout android:id="@+id/singlesHeader" android:layout_width="match_parent" android:layout_height="52dp">
+<FrameLayout android:id="@+id/singlesHeader" android:layout_width="match_parent" android:layout_height="52dp">
                     <LinearLayout android:id="@+id/singlesHeaderBrand" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:orientation="horizontal" android:paddingRight="50dp">
                         <FrameLayout android:id="@+id/searchLogo" android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_logo_tile">
                             <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_music_note" ns1:tint="@color/white"/>
                         </FrameLayout>
                         <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:letterSpacing="0.03" android:text="阿布音乐库" android:textColor="@color/text_primary" android:textSize="25sp"/>
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="单曲 · 搜索和发现好歌" android:textColor="@color/text_secondary" android:textSize="11sp"/>
+                            <TextView android:id="@+id/musicHeaderTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:letterSpacing="0.03" android:text="音乐" android:textColor="@color/text_primary" android:textSize="25sp"/>
+                            <TextView android:id="@+id/musicHeaderSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="单曲与合集 · 融合听" android:textColor="@color/text_secondary" android:textSize="11sp"/>
                         </LinearLayout>
                     </LinearLayout>
                     <FrameLayout android:id="@+id/singlesSearchToggle" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:focusable="true" android:clipToOutline="true">
@@ -25,6 +25,17 @@
                         <ImageView android:id="@+id/singlesSearchToggleIcon" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:contentDescription="搜索" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_search" ns1:tint="@color/accent"/>
                     </FrameLayout>
                 </FrameLayout>
+            </LinearLayout>
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingLeft="20dp" android:paddingTop="4dp" android:paddingRight="20dp" android:paddingBottom="6dp">
+                <LinearLayout android:id="@+id/musicSegmentTrack" android:layout_width="match_parent" android:layout_height="36dp" android:orientation="horizontal" android:padding="3dp" android:gravity="center_vertical">
+                    <TextView android:id="@+id/musicSegSingles" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:singleLine="true" android:text="单曲" android:textSize="13sp" android:textStyle="bold"/>
+                    <TextView android:id="@+id/musicSegCollections" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:maxLines="1" android:singleLine="true" android:text="合集" android:textSize="13sp" android:textStyle="bold"/>
+                </LinearLayout>
+            </FrameLayout>
+            <FrameLayout android:id="@+id/musicContentFrame" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<LinearLayout android:id="@+id/searchPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="10dp" android:paddingRight="20dp">
+                
                 <HorizontalScrollView android:id="@+id/hotChipsScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:clipToPadding="false" android:scrollbars="none">
                     <LinearLayout android:id="@+id/chipContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
                 </HorizontalScrollView>
@@ -62,77 +73,10 @@
                 </LinearLayout>
             </FrameLayout>
         </LinearLayout>
-        <LinearLayout android:id="@+id/singlesPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="10dp" android:paddingRight="20dp">
-                <FrameLayout android:id="@+id/recommendHeader" android:layout_width="match_parent" android:layout_height="52dp">
-                    <LinearLayout android:id="@+id/recommendHeaderBrand" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:orientation="horizontal" android:paddingRight="50dp">
-                        <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_logo_tile">
-                            <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_music_note" ns1:tint="@color/white"/>
-                        </FrameLayout>
-                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:letterSpacing="0.03" android:text="阿布音乐库" android:textColor="@color/text_primary" android:textSize="25sp"/>
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="推荐 · 每天都有好歌听" android:textColor="@color/text_secondary" android:textSize="11sp"/>
-                        </LinearLayout>
-                    </LinearLayout>
-                    <FrameLayout android:id="@+id/recommendSearchToggle" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:focusable="true" android:clipToOutline="true">
-                        <LinearLayout android:id="@+id/recommendSearchInner" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="end" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="16dp" android:paddingRight="46dp" android:visibility="gone">
-                            <EditText android:id="@+id/recommendSearchInput" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@null" android:hint="搜索歌曲、歌手、UP主" android:imeOptions="actionSearch" android:inputType="text" android:maxLines="1" android:paddingLeft="0dp" android:paddingRight="4dp" android:singleLine="true" android:textColor="@color/text_primary" android:textColorHint="@color/text_tertiary" android:textCursorDrawable="@null" android:textSize="15sp"/>
-                            <ImageView android:id="@+id/recommendClearBtn" android:layout_width="0dp" android:layout_height="0dp" android:layout_marginEnd="2dp" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:contentDescription="清空" android:focusable="true" android:padding="6dp" android:src="@drawable/ic_close" android:visibility="gone" ns1:tint="@color/text_secondary"/>
-                            <FrameLayout android:id="@+id/recommendSearchGo" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginEnd="2dp" android:background="@drawable/bg_search_go" android:clickable="true" android:focusable="true">
-                                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="center" android:contentDescription="搜索" android:src="@drawable/ic_search" ns1:tint="@color/white"/>
-                            </FrameLayout>
-                        </LinearLayout>
-                        <ImageView android:id="@+id/recommendSearchToggleIcon" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:contentDescription="搜索" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_search" ns1:tint="@color/accent"/>
-                    </FrameLayout>
-                </FrameLayout>
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="@drawable/bg_feature_card" android:orientation="vertical" android:paddingLeft="16dp" android:paddingTop="14dp" android:paddingRight="16dp" android:paddingBottom="14dp">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:letterSpacing="0.12" android:text="TODAY'S PICKS" android:textColor="@color/accent_text" android:textSize="10sp" android:textStyle="bold"/>
-                            <TextView android:id="@+id/singlesHeroTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:fontFamily="sans-serif-black" android:text="为你挑出的好声音" android:textColor="@color/text_primary" android:textSize="22sp"/>
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:maxLines="2" android:text="自动滤掉讲解与超长合集，只留像歌曲的单曲" android:textColor="@color/text_secondary" android:textSize="12sp"/>
-                        </LinearLayout>
-                        <FrameLayout android:layout_width="54dp" android:layout_height="54dp" android:layout_marginStart="10dp" android:background="@drawable/bg_circle_ghost">
-                            <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_music_note" ns1:tint="@color/accent"/>
-                        </FrameLayout>
-                    </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <TextView android:id="@+id/singlesPlayAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_button_primary" android:clickable="true" android:focusable="true" android:paddingLeft="18dp" android:paddingTop="9dp" android:paddingRight="18dp" android:paddingBottom="9dp" android:text="播放全部" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold"/>
-                        <TextView android:id="@+id/singlesRefresh" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:background="@drawable/bg_button_ghost" android:clickable="true" android:focusable="true" android:paddingLeft="16dp" android:paddingTop="9dp" android:paddingRight="16dp" android:paddingBottom="9dp" android:text="换一批" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold"/>
-                        <TextView android:id="@+id/singlesHeroCount" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:gravity="end" android:maxLines="1" android:text="" android:textColor="@color/text_secondary" android:textSize="11sp"/>
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-            <HorizontalScrollView android:id="@+id/singlesChipScroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:clipToPadding="false" android:paddingLeft="20dp" android:paddingRight="20dp" android:scrollbars="none">
-                <LinearLayout android:id="@+id/singlesChipContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal"/>
-            </HorizontalScrollView>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                    <TextView android:id="@+id/singlesSectionTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="B站热歌" android:textColor="@color/text_primary" android:textSize="19sp"/>
-                    <TextView android:id="@+id/singlesSectionSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:ellipsize="end" android:maxLines="1" android:text="正在挑选好听的单曲…" android:textColor="@color/text_secondary" android:textSize="11sp"/>
-                </LinearLayout>
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_badge_dim" android:paddingLeft="10dp" android:paddingTop="5dp" android:paddingRight="10dp" android:paddingBottom="5dp" android:text="猜你喜欢" android:textColor="@color/text_secondary" android:textSize="11sp"/>
-            </LinearLayout>
-            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="4dp" android:layout_weight="1">
-                <androidx.recyclerview.widget.RecyclerView android:id="@+id/singlesList" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingLeft="10dp" android:paddingTop="4dp" android:paddingRight="10dp" android:paddingBottom="176dp" android:scrollbars="none"/>
-                <LinearLayout android:id="@+id/singlesLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:visibility="gone">
-                    <ProgressBar android:layout_width="36dp" android:layout_height="36dp" android:indeterminateTint="@color/accent"/>
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="正在挑选好听的单曲…" android:textColor="@color/text_secondary" android:textSize="13sp"/>
-                </LinearLayout>
-                <LinearLayout android:id="@+id/singlesEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:paddingLeft="32dp" android:paddingRight="32dp" android:visibility="gone">
-                    <FrameLayout android:layout_width="76dp" android:layout_height="76dp" android:background="@drawable/bg_now_playing_badge">
-                        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_headphones" ns1:tint="@color/accent"/>
-                    </FrameLayout>
-                    <TextView android:id="@+id/singlesEmptyTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:text="暂时没有推荐" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold"/>
-                    <TextView android:id="@+id/singlesEmptySubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:lineSpacingExtra="2dp" android:text="网络开小差了，稍后再试一次" android:textColor="@color/text_secondary" android:textSize="12sp"/>
-                    <TextView android:id="@+id/singlesEmptyAction" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_button_primary" android:clickable="true" android:focusable="true" android:paddingLeft="22dp" android:paddingTop="9dp" android:paddingRight="22dp" android:paddingBottom="9dp" android:text="重新加载" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold"/>
-                </LinearLayout>
-            </FrameLayout>
-        </LinearLayout>
-        <LinearLayout android:id="@+id/collectionsPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
+<LinearLayout android:id="@+id/collectionsPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
             <LinearLayout android:id="@+id/collectionsHome" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="10dp" android:paddingRight="20dp">
-                    <FrameLayout android:id="@+id/collectionsHeader" android:layout_width="match_parent" android:layout_height="52dp">
+                    <FrameLayout android:id="@+id/collectionsHeader" android:layout_width="match_parent" android:layout_height="52dp" android:visibility="gone">
                         <LinearLayout android:id="@+id/collectionsHeaderBrand" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:orientation="horizontal" android:paddingRight="50dp">
                             <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_logo_tile">
                                 <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_music_note" ns1:tint="@color/white"/>
@@ -204,6 +148,131 @@
                 </FrameLayout>
             </LinearLayout>
         </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/singlesPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="10dp" android:paddingRight="20dp">
+                <FrameLayout android:id="@+id/recommendHeader" android:layout_width="match_parent" android:layout_height="52dp">
+                    <LinearLayout android:id="@+id/recommendHeaderBrand" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="start|center_vertical" android:gravity="center_vertical" android:orientation="horizontal" android:paddingRight="50dp">
+                        <FrameLayout android:layout_width="46dp" android:layout_height="46dp" android:background="@drawable/bg_logo_tile">
+                            <ImageView android:layout_width="25dp" android:layout_height="25dp" android:layout_gravity="center" android:contentDescription="@null" android:src="@drawable/ic_music_note" ns1:tint="@color/white"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:letterSpacing="0.03" android:text="阿布音乐库" android:textColor="@color/text_primary" android:textSize="25sp"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:text="发现 · 每天都有新惊喜" android:textColor="@color/text_secondary" android:textSize="11sp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <FrameLayout android:id="@+id/recommendSearchToggle" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:focusable="true" android:clipToOutline="true">
+                        <LinearLayout android:id="@+id/recommendSearchInner" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_gravity="end" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="16dp" android:paddingRight="46dp" android:visibility="gone">
+                            <EditText android:id="@+id/recommendSearchInput" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@null" android:hint="搜索歌曲、歌手、UP主" android:imeOptions="actionSearch" android:inputType="text" android:maxLines="1" android:paddingLeft="0dp" android:paddingRight="4dp" android:singleLine="true" android:textColor="@color/text_primary" android:textColorHint="@color/text_tertiary" android:textCursorDrawable="@null" android:textSize="15sp"/>
+                            <ImageView android:id="@+id/recommendClearBtn" android:layout_width="0dp" android:layout_height="0dp" android:layout_marginEnd="2dp" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:contentDescription="清空" android:focusable="true" android:padding="6dp" android:src="@drawable/ic_close" android:visibility="gone" ns1:tint="@color/text_secondary"/>
+                            <FrameLayout android:id="@+id/recommendSearchGo" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginEnd="2dp" android:background="@drawable/bg_search_go" android:clickable="true" android:focusable="true">
+                                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="center" android:contentDescription="搜索" android:src="@drawable/ic_search" ns1:tint="@color/white"/>
+                            </FrameLayout>
+                        </LinearLayout>
+                        <ImageView android:id="@+id/recommendSearchToggleIcon" android:layout_width="42dp" android:layout_height="42dp" android:layout_gravity="end|center_vertical" android:clickable="true" android:contentDescription="搜索" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_search" ns1:tint="@color/accent"/>
+                    </FrameLayout>
+                </FrameLayout>
+            </LinearLayout>
+            <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                <ScrollView android:id="@+id/recommendHomeScroll" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:fillViewport="false" android:overScrollMode="never" android:scrollbars="none">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="184dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="8dp" android:layout_marginRight="20dp" android:background="@drawable/bg_feature_card" android:orientation="vertical" android:paddingLeft="16dp" android:paddingTop="14dp" android:paddingRight="16dp" android:paddingBottom="14dp">
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:letterSpacing="0.12" android:text="TODAY'S SPOTLIGHT" android:textColor="@color/accent_text" android:textSize="10sp" android:textStyle="bold"/>
+                                    <TextView android:id="@+id/recHeroTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="港乐时光机" android:textColor="@color/text_primary" android:textSize="21sp"/>
+                                    <TextView android:id="@+id/recHeroSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:lineSpacingExtra="2dp" android:maxLines="2" android:text="百听不厌的港乐浪漫，越夜越动听" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                                </LinearLayout>
+                                <FrameLayout android:layout_width="68dp" android:layout_height="68dp" android:layout_marginStart="12dp">
+                                    <com.google.android.material.imageview.ShapeableImageView android:id="@+id/recHeroCover" android:layout_width="68dp" android:layout_height="68dp" android:background="@drawable/bg_cover_placeholder" android:contentDescription="@null" android:scaleType="centerCrop" ns1:shapeAppearanceOverlay="@style/CoverShapeSmall" ns1:srcCompat="@drawable/bg_cover_placeholder"/>
+                                </FrameLayout>
+                            </LinearLayout>
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center_vertical" android:orientation="horizontal">
+                                <TextView android:id="@+id/recHeroPlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_button_primary" android:clickable="true" android:focusable="true" android:paddingLeft="18dp" android:paddingTop="9dp" android:paddingRight="18dp" android:paddingBottom="9dp" android:text="播放全部" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold"/>
+                                <TextView android:id="@+id/recHeroNext" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:background="@drawable/bg_button_ghost" android:clickable="true" android:focusable="true" android:paddingLeft="16dp" android:paddingTop="9dp" android:paddingRight="16dp" android:paddingBottom="9dp" android:text="换个主题" android:textColor="@color/text_primary" android:textSize="13sp" android:textStyle="bold"/>
+                                <TextView android:id="@+id/recHeroMeta" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:ellipsize="end" android:gravity="end" android:maxLines="1" android:text="" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="bottom" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif-black" android:text="场景电台" android:textColor="@color/text_primary" android:textSize="18sp"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="按心情直达" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                        </LinearLayout>
+                        <android.widget.GridLayout android:id="@+id/recSceneGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:columnCount="4" android:paddingLeft="16dp" android:paddingRight="16dp"/>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+                            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="B站音乐热榜" android:textColor="@color/text_primary" android:textSize="18sp"/>
+                                <TextView android:id="@+id/recRankSub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="实时热度排行 · 点封面播放" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                            </LinearLayout>
+                            <TextView android:id="@+id/recRankPlayAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_badge" android:clickable="true" android:focusable="true" android:paddingLeft="12dp" android:paddingTop="6dp" android:paddingRight="12dp" android:paddingBottom="6dp" android:text="播放榜单" android:textColor="@color/accent_text" android:textSize="12sp" android:textStyle="bold"/>
+                        </LinearLayout>
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/recRankStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:clipToPadding="false" android:overScrollMode="never" android:paddingLeft="14dp" android:paddingRight="14dp" android:scrollbars="none"/>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="bottom" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif-black" android:text="宝藏歌手" android:textColor="@color/text_primary" android:textSize="18sp"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="12 位精选 · 横滑发现" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                        </LinearLayout>
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/recArtistStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:clipToPadding="false" android:overScrollMode="never" android:paddingLeft="20dp" android:paddingRight="20dp" android:scrollbars="none"/>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="bottom" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+                            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="连播合集" android:textColor="@color/text_primary" android:textSize="18sp"/>
+                                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="一个视频全是歌 · 点封面直接连播" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                            </LinearLayout>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="长歌单精选" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                        </LinearLayout>
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/recMixStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:clipToPadding="false" android:overScrollMode="never" android:paddingLeft="14dp" android:paddingRight="14dp" android:scrollbars="none"/>
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:gravity="bottom" android:orientation="horizontal" android:paddingLeft="20dp" android:paddingRight="20dp">
+                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif-black" android:text="更多连播歌单" android:textColor="@color/text_primary" android:textSize="18sp"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="持续更新" android:textColor="@color/text_tertiary" android:textSize="11sp"/>
+                        </LinearLayout>
+                        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:paddingLeft="20dp" android:paddingRight="20dp" android:text="精选长视频与多P合集 · 点任意一张直接连播" android:textColor="@color/text_tertiary" android:textSize="11.5sp"/>
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/recMixGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:clipToPadding="false" android:nestedScrollingEnabled="false" android:overScrollMode="never" android:paddingLeft="14dp" android:paddingRight="14dp" android:scrollbars="none"/>
+                        <TextView android:id="@+id/recMixGridFooter" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:gravity="center" android:paddingTop="12dp" android:paddingBottom="14dp" android:text="上滑加载更多" android:textColor="@color/text_tertiary" android:textSize="12sp"/>
+                    </LinearLayout>
+                </ScrollView>
+
+                <LinearLayout android:id="@+id/recDetailPage" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:orientation="vertical" android:visibility="gone">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingLeft="16dp" android:paddingTop="8dp" android:paddingRight="20dp">
+                        <ImageView android:id="@+id/recDetailBack" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_circle_ghost" android:clickable="true" android:contentDescription="@string/app_name" android:focusable="true" android:padding="10dp" android:src="@drawable/ic_arrow_back" ns1:tint="@color/text_primary"/>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:id="@+id/recDetailHeading" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:maxLines="1" android:text="频道详情" android:textColor="@color/text_primary" android:textSize="19sp"/>
+                            <TextView android:id="@+id/recDetailSubheading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="1dp" android:ellipsize="end" android:maxLines="1" android:text="来自 B 站音乐 · 正在整理" android:textColor="@color/text_secondary" android:textSize="11sp"/>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/recDetailBanner" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginLeft="20dp" android:layout_marginTop="8dp" android:layout_marginRight="20dp" android:orientation="horizontal" android:padding="16dp">
+                        <FrameLayout android:id="@+id/recDetailArt" android:layout_width="78dp" android:layout_height="78dp">
+                            <TextView android:id="@+id/recDetailSymbol" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:fontFamily="sans-serif-black" android:text="LO-FI" android:textColor="@color/white" android:textSize="22sp"/>
+                            <TextView android:id="@+id/recDetailTag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|start" android:layout_margin="6dp" android:background="@drawable/bg_collection_tag" android:paddingLeft="6dp" android:paddingTop="2dp" android:paddingRight="6dp" android:paddingBottom="2dp" android:textColor="@color/white" android:textSize="8.5sp" android:textStyle="bold"/>
+                        </FrameLayout>
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:id="@+id/recDetailTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" android:textColor="@color/white" android:textSize="18sp" android:textStyle="bold"/>
+                            <TextView android:id="@+id/recDetailDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:alpha="0.9" android:ellipsize="end" android:maxLines="2" android:textColor="@color/white" android:textSize="12sp"/>
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal">
+                                <TextView android:id="@+id/recDetailPlayAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" android:paddingLeft="16dp" android:paddingTop="7dp" android:paddingRight="16dp" android:paddingBottom="7dp" android:text="播放全部" android:textSize="12.5sp" android:textStyle="bold"/>
+                                <TextView android:id="@+id/recDetailCount" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:ellipsize="end" android:gravity="end" android:maxLines="1" android:textColor="@color/white" android:textSize="11.5sp"/>
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="8dp" android:layout_weight="1">
+                        <androidx.recyclerview.widget.RecyclerView android:id="@+id/recDetailList" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingLeft="10dp" android:paddingTop="4dp" android:paddingRight="10dp" android:paddingBottom="184dp" android:scrollbars="none"/>
+                        <LinearLayout android:id="@+id/recDetailLoading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+                            <ProgressBar android:layout_width="34dp" android:layout_height="34dp" android:indeterminateTint="@color/accent"/>
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="正在整理歌单…" android:textColor="@color/text_secondary" android:textSize="13sp"/>
+                        </LinearLayout>
+                        <LinearLayout android:id="@+id/recDetailEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:paddingLeft="32dp" android:paddingRight="32dp" android:visibility="gone">
+                            <TextView android:id="@+id/recDetailEmptyTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="暂时没有歌曲" android:textColor="@color/text_primary" android:textSize="16sp" android:textStyle="bold"/>
+                            <TextView android:id="@+id/recDetailEmptySub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:lineSpacingExtra="2dp" android:text="网络开小差了，稍后再试一次" android:textColor="@color/text_secondary" android:textSize="12sp"/>
+                            <TextView android:id="@+id/recDetailRetry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_button_primary" android:clickable="true" android:focusable="true" android:paddingLeft="22dp" android:paddingTop="9dp" android:paddingRight="22dp" android:paddingBottom="9dp" android:text="重新加载" android:textColor="@color/white" android:textSize="13sp" android:textStyle="bold"/>
+                        </LinearLayout>
+                    </FrameLayout>
+                </LinearLayout>
+            </FrameLayout>
+        </LinearLayout>
+
         <LinearLayout android:id="@+id/downloadsPage" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingLeft="20dp" android:paddingTop="14dp" android:paddingRight="20dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
@@ -414,7 +483,7 @@
         <ImageView android:id="@+id/miniPlay" android:layout_width="42dp" android:layout_height="42dp" android:background="@drawable/bg_circle_ghost" android:clickable="true" android:contentDescription="播放或暂停" android:focusable="true" android:padding="10dp" android:src="@drawable/ic_play" ns1:tint="@color/text_primary"/>
         <ImageView android:id="@+id/miniNext" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginStart="2dp" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:contentDescription="下一首" android:focusable="true" android:padding="7dp" android:src="@drawable/ic_skip_next" ns1:tint="@color/text_secondary"/>
     </LinearLayout>
-    <com.shiyin.audio.ui.LiquidNavView android:id="@+id/bottomNav" android:layout_width="match_parent" android:layout_height="108dp" android:layout_gravity="bottom|center_horizontal" android:layout_marginLeft="14dp" android:layout_marginRight="14dp" android:layout_marginBottom="0dp" android:clipChildren="false" android:clipToPadding="false">
+    <com.shiyin.audio.ui.LiquidNavView android:id="@+id/bottomNav" android:layout_width="match_parent" android:layout_height="108dp" android:layout_gravity="bottom|center_horizontal" android:layout_marginLeft="8dp" android:layout_marginRight="8dp" android:layout_marginBottom="0dp" android:clipChildren="false" android:clipToPadding="false">
         <FrameLayout android:id="@+id/navRecommend" android:layout_width="64dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
                 <ImageView android:id="@+id/navRecommendIcon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/ic_recommend"/>
@@ -424,15 +493,10 @@
         <FrameLayout android:id="@+id/navSingles" android:layout_width="64dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
                 <ImageView android:id="@+id/navSinglesIcon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/ic_music_note"/>
-                <TextView android:id="@+id/navSinglesText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:includeFontPadding="false" android:maxLines="1" android:singleLine="true" android:tag="navLabel" android:text="单曲" android:textColor="@color/text_secondary" android:textSize="10.8sp" android:textStyle="bold"/>
+                <TextView android:id="@+id/navSinglesText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:includeFontPadding="false" android:maxLines="1" android:singleLine="true" android:tag="navLabel" android:text="音乐" android:textColor="@color/text_secondary" android:textSize="10.8sp" android:textStyle="bold"/>
             </LinearLayout>
         </FrameLayout>
-        <FrameLayout android:id="@+id/navCollections" android:layout_width="64dp" android:layout_height="match_parent">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
-                <ImageView android:id="@+id/navCollectionsIcon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/ic_collection"/>
-                <TextView android:id="@+id/navCollectionsText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:includeFontPadding="false" android:maxLines="1" android:singleLine="true" android:tag="navLabel" android:text="合集" android:textColor="@color/text_secondary" android:textSize="10.8sp" android:textStyle="bold"/>
-            </LinearLayout>
-        </FrameLayout>
+        
         <FrameLayout android:id="@+id/navDownloads" android:layout_width="64dp" android:layout_height="match_parent">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical">
                 <ImageView android:id="@+id/navDownloadsIcon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/ic_download"/>
