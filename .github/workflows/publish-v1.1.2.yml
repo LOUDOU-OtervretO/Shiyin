@@ -1,0 +1,128 @@
+name: Publish v1.1.2
+
+on:
+  push:
+    paths:
+      - .github/workflows/publish-v1.1.2.yml
+  workflow_dispatch:
+
+concurrency:
+  group: publish-v1-1-2
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync v1.1.2 source
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            rm -f /tmp/shiyin-v112-source.zip
+            if curl -fsSL --connect-timeout 15 --max-time 180 --retry 3 --retry-delay 2 -o /tmp/shiyin-v112-source.zip "https://aka.doubaocdn.com/s/wWdlUYhyHU"; then
+              if [ "$(stat -c%s /tmp/shiyin-v112-source.zip)" -eq 6082217 ]; then
+                break
+              fi
+            fi
+            echo "Source zip retry $attempt..." >&2
+            sleep 3
+          done
+          echo "2a8c2501b11b28285aa3065f47d4150fc662b56bf5a70adf9455f09ccbe24cb7  /tmp/shiyin-v112-source.zip" | sha256sum -c -
+          rm -rf /tmp/shiyin-src && mkdir -p /tmp/shiyin-src
+          unzip -q /tmp/shiyin-v112-source.zip -d /tmp/shiyin-src
+          if find /tmp/shiyin-src \( -name 'local.properties' -o -name '*.jks' -o -name '*.keystore' -o -name '*.apk' -o -name '.git' \) | grep -q .; then
+            echo "Refusing to sync: secrets or build artifacts found in source zip" >&2
+            exit 1
+          fi
+          rsync -a --exclude='.git' --exclude='.github' --exclude='local.properties' --exclude='keystore' /tmp/shiyin-src/ ./
+          grep -q "versionName '1.1.2'" app/build.gradle
+          grep -q "versionCode 14" app/build.gradle
+          grep -q '"version": "1.1.2"' update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Source already up to date."
+          else
+            git commit -m "feat: 1.1.2（推荐发现橱窗 + 音乐融合页共享搜索 + 底栏液态玻璃与选中色优化）"
+            git push origin HEAD:main
+          fi
+
+      - name: Download and verify signed APK
+        run: |
+          set -euo pipefail
+          URL="https://aka.doubaocdn.com/s/UjXuSbVtJl"
+          TOTAL=54983894
+          CHUNKS=8
+          CHUNK_SIZE=$(( (TOTAL + CHUNKS - 1) / CHUNKS ))
+          rm -f /tmp/apk-part-* /tmp/apk-part-*.tmp
+          pids=()
+          for i in $(seq 0 $((CHUNKS - 1))); do
+            start=$((i * CHUNK_SIZE))
+            end=$(( (i + 1) * CHUNK_SIZE - 1 ))
+            if [ "$end" -ge "$TOTAL" ]; then end=$((TOTAL - 1)); fi
+            (
+              want=$((end - start + 1))
+              part="/tmp/apk-part-$i"
+              for attempt in $(seq 1 12); do
+                have=0
+                if [ -f "$part" ]; then have=$(stat -c%s "$part"); fi
+                if [ "$have" -gt "$want" ]; then rm -f "$part"; have=0; fi
+                if [ "$have" -eq "$want" ]; then
+                  echo "Chunk $i done ($want bytes, attempt $attempt)"
+                  exit 0
+                fi
+                cur=$((start + have))
+                curl -fsSL --connect-timeout 15 --max-time 90 --speed-limit 10240 --speed-time 20 -r "${cur}-${end}" "$URL" >> "$part" || true
+              done
+              have=0
+              if [ -f "$part" ]; then have=$(stat -c%s "$part"); fi
+              if [ "$have" -eq "$want" ]; then
+                echo "Chunk $i done after retries ($want bytes)"
+                exit 0
+              fi
+              echo "Chunk $i failed: got $have expected $want" >&2
+              exit 1
+            ) &
+            pids+=("$!")
+          done
+          for p in "${pids[@]}"; do
+            wait "$p"
+          done
+          cat $(for i in $(seq 0 $((CHUNKS - 1))); do echo "/tmp/apk-part-$i"; done) > AbuMusic-1.1.2.apk
+          rm -f /tmp/apk-part-*
+          test "$(stat -c%s AbuMusic-1.1.2.apk)" -eq "$TOTAL"
+          echo "a033c110242c504616cf2802b9426258da0e014483d69c084e34dc6241370cb3  AbuMusic-1.1.2.apk" | sha256sum -c -
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs AbuMusic-1.1.2.apk | tee /tmp/apk-certs.txt
+            grep -q "bb306abcb9db4ce0af3ff20caaf088d41ee244a39ad8df102a81df9e1fa30abe" /tmp/apk-certs.txt
+          fi
+
+      - name: Publish GitHub Release v1.1.2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TITLE="阿布音乐库 v1.1.2 · 推荐发现橱窗与底栏液态玻璃优化"
+          if gh release view v1.1.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload v1.1.2 AbuMusic-1.1.2.apk --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit v1.1.2 --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file docs/release-1.1.2.md --latest
+          else
+            gh release create v1.1.2 AbuMusic-1.1.2.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --target main \
+              --title "$TITLE" \
+              --notes-file docs/release-1.1.2.md \
+              --latest
+          fi
+          gh release view v1.1.2 --repo "$GITHUB_REPOSITORY" --json tag_name,isDraft,isPrerelease,url,assets
